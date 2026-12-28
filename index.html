@@ -909,9 +909,6 @@
 
         function getGeminiEndpoint(apiKey) {
             const key = (apiKey || "").trim();
-            if (key.startsWith("AQ.")) {
-                return `https://aiplatform.googleapis.com/v1/publishers/google/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
-            }
             return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
         }
 
