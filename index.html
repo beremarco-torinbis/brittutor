@@ -392,8 +392,8 @@
             <div class="space-y-3 text-xs">
                 <!-- Gemini API Key -->
                 <div>
-                    <label for="apiKeyInput" class="block font-bold text-slate-300 mb-1">Gemini API Key (modello gemini-2.5-flash)</label>
-                    <input type="password" id="apiKeyInput" placeholder="Incolla qui la tua API Key (AIza...)" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none focus:border-rose-500">
+                    <label for="apiKeyInput" class="block font-bold text-slate-300 mb-1">Gemini / Vertex API Key (AIza... o AQ....)</label>
+                    <input type="password" id="apiKeyInput" placeholder="Incolla qui la tua API Key (AIza... o AQ....)" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none focus:border-rose-500">
                     <p class="text-[11px] text-slate-400 mt-1">Salvata solo in locale sul tuo telefono (`localStorage`).</p>
                 </div>
 
@@ -899,12 +899,20 @@
                 else setAvatarState("idle");
             } catch (err) {
                 console.error(err);
-                showToast("Errore API Gemini. Controlla la tua API Key in ⚙️.", "error");
+                showToast(`Errore API: ${err.message || "controlla la tua API Key in ⚙️"}`, "error");
                 setAvatarState("idle");
             } finally {
                 state.isThinking = false;
                 document.getElementById("sendBtn").disabled = false;
             }
+        }
+
+        function getGeminiEndpoint(apiKey) {
+            const key = (apiKey || "").trim();
+            if (key.startsWith("AQ.")) {
+                return `https://aiplatform.googleapis.com/v1/publishers/google/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+            }
+            return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
         }
 
         async function fetchWithBackoff(url, payload, retries = 3) {
@@ -917,12 +925,21 @@
                         body: JSON.stringify(payload)
                     });
                     if (!res.ok) {
-                        if (res.status === 429 || res.status >= 500) throw new Error("Retry");
-                        throw new Error(`HTTP ${res.status}`);
+                        let detail = "";
+                        try {
+                            const errJson = await res.json();
+                            detail = errJson?.error?.message || "";
+                        } catch (_) {}
+                        if (res.status === 429 || res.status >= 500) {
+                            throw new Error(`Retry (${res.status}${detail ? ": " + detail : ""})`);
+                        }
+                        const err = new Error(`HTTP ${res.status}${detail ? " - " + detail : ""}`);
+                        err.noRetry = true;
+                        throw err;
                     }
                     return await res.json();
                 } catch (e) {
-                    if (i === retries) throw e;
+                    if (e.noRetry || i === retries) throw e;
                     await new Promise(r => setTimeout(r, delay));
                     delay *= 2;
                 }
@@ -949,7 +966,7 @@ Restituisci JSON valido con:
 - vocab_upgrades: 1-2 espressioni B2/C1 UK con IPA, traduzione italiana ed esempio.`;
 
             const payload = {
-                contents: [{ parts: [{ text: `Cronologia:\n${hist}\n\nFrase studente:\n"${userText}"` }] }],
+                contents: [{ role: "user", parts: [{ text: `Cronologia:\n${hist}\n\nFrase studente:\n"${userText}"` }] }],
                 systemInstruction: { parts: [{ text: sysPrompt }] },
                 generationConfig: {
                     responseMimeType: "application/json",
@@ -1007,7 +1024,7 @@ Restituisci JSON valido con:
                 }
             };
 
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const url = getGeminiEndpoint(apiKey);
             const data = await fetchWithBackoff(url, payload);
             return JSON.parse(data.candidates[0].content.parts[0].text);
         }
@@ -1311,7 +1328,7 @@ Restituisci JSON valido con:
             try {
                 const tr = state.messages.map(m => `${m.role === "user" ? "Studente" : "Tutor"}: ${m.text}`).join("\n");
                 const payload = {
-                    contents: [{ parts: [{ text: `Trascrizione (${state.level}, ${state.scenario}):\n${tr}\nGenera riepilogo in italiano.` }] }],
+                    contents: [{ role: "user", parts: [{ text: `Trascrizione (${state.level}, ${state.scenario}):\n${tr}\nGenera riepilogo in italiano.` }] }],
                     systemInstruction: { parts: [{ text: "Crea un riepilogo didattico in ITALIANO chiaro e motivante per progredire da B1 a C1." }] },
                     generationConfig: {
                         responseMimeType: "application/json",
@@ -1326,7 +1343,7 @@ Restituisci JSON valido con:
                         }
                     }
                 };
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const url = getGeminiEndpoint(apiKey);
                 const res = await fetchWithBackoff(url, payload);
                 const sum = JSON.parse(res.candidates[0].content.parts[0].text);
 
