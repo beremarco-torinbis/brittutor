@@ -550,12 +550,12 @@
             eloise: {
                 name: "Eloise",
                 label: "Eloise • UK Tutor",
-                ttsVoice: "Kore",
+                ttsVoice: "Zephyr",
                 ttsVoiceOptions: [
-                    { value: "Kore", label: "Kore — Nitida ed elegante (Fallback)" },
-                    { value: "Zephyr", label: "Zephyr — Morbida e naturale (Fallback)" }
+                    { value: "Zephyr", label: "Zephyr — Calda, morbida e naturale (Fallback)" },
+                    { value: "Kore", label: "Kore — Nitida ed elegante (Fallback)" }
                 ],
-                ttsStyle: "Seasoned British actress from London performing warm, intimate, natural dialogue. Rich human tone with unmistakable classic British Received Pronunciation (BBC / West End) accent, crisp non-rhotic consonants, rounded British vowels, natural breath and lively conversational phrasing—never robotic, never American.",
+                ttsStyle: "Acclaimed British stage and film actress from London delivering warm, intimate, effortlessly natural dialogue. Rich, velvety, luminous mezzo-soprano voice with impeccable classic British Received Pronunciation (BBC Radio 4 / West End / Oxford) accent, crisp non-rhotic consonants, precise un-flapped 't' articulation, rounded long British vowels, graceful melodic intonation, subtle smile and warmth, and natural breath and micro-pauses—never shrill, never flat, never robotic, never American.",
                 prefs: ["google uk english female", "en-gb-x-gba", "en-gb-x-gbc", "en-gb-x-gbg", "en-gb-x-fis", "female", "sonia", "libby", "kate", "serena", "hazel", "martha", "emma", "amy", "charlotte", "gba", "gbc", "gbg"],
                 greeting: "Hello! Lovely to meet you. I'm Eloise, your British English tutor. Shall we start practising at B1 level and work our way up to C1? What's on your mind today?",
                 greetingIt: "Ciao! Piacere di conoscerti. Sono Eloise, la tua tutor di inglese britannico. Iniziamo dal livello B1 per arrivare fino al C1? Di cosa vuoi parlare oggi?"
@@ -657,6 +657,7 @@
                         aiVoiceArthur: typeof d.aiVoiceArthur === "string" ? d.aiVoiceArthur : "",
                         ukAiVoices: Array.isArray(d.ukAiVoices) ? d.ukAiVoices : [],
                         ukAiVoicesFetched: !!d.ukAiVoicesFetched,
+                        eloiseActressMigrated: !!d.eloiseActressMigrated,
                         voiceRate: typeof d.voiceRate === "string" ? d.voiceRate : "1.0",
                         aiModel: VALID_MODELS.includes(d.aiModel) ? d.aiModel : GEMINI_MODEL,
                         aiModelMigratedFlashLite: !!d.aiModelMigratedFlashLite,
@@ -671,7 +672,7 @@
                     };
                 }
             } catch (e) {}
-            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", aiVoiceEloise: "", aiVoiceArthur: "", ukAiVoices: [], ukAiVoicesFetched: false, voiceRate: "1.0", aiModel: GEMINI_MODEL, aiModelMigratedFlashLite: true, ttsEngine: "ai", micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
+            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", aiVoiceEloise: "", aiVoiceArthur: "", ukAiVoices: [], ukAiVoicesFetched: false, eloiseActressMigrated: true, voiceRate: "1.0", aiModel: GEMINI_MODEL, aiModelMigratedFlashLite: true, ttsEngine: "ai", micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
         }
 
         function saveStore(data) {
@@ -686,11 +687,22 @@
             const store = loadStore();
             state.tutor = store.tutor;
             state.level = store.level;
+            let storeChanged = false;
             if (!store.aiModelMigratedFlashLite) {
                 store.aiModel = GEMINI_MODEL;
                 store.aiModelMigratedFlashLite = true;
-                saveStore(store);
+                storeChanged = true;
             }
+            if (!store.eloiseActressMigrated && store.ukAiVoices.length > 0) {
+                const femaleTop = getCatalogVoicesForTutor("eloise", store)[0];
+                if (femaleTop) store.aiVoiceEloise = femaleTop.value;
+                store.eloiseActressMigrated = true;
+                storeChanged = true;
+            } else if (!store.eloiseActressMigrated && (!store.aiVoiceEloise || store.aiVoiceEloise === "Kore")) {
+                store.aiVoiceEloise = TUTORS.eloise.ttsVoice;
+                storeChanged = true;
+            }
+            if (storeChanged) saveStore(store);
             state.aiModel = VALID_MODELS.includes(store.aiModel) ? store.aiModel : GEMINI_MODEL;
             state.ttsEngine = VALID_TTS_ENGINES.includes(store.ttsEngine) ? store.ttsEngine : "ai";
             state.micEngine = VALID_MIC_ENGINES.includes(store.micEngine) ? store.micEngine : "ai";
@@ -839,7 +851,7 @@
             const otherVoice = resolveTutorVoice(otherTutor, store).voice;
             const sameVoice = !activeVoice || !otherVoice || activeVoice.name === otherVoice.name;
             if (!sameVoice) return 1.0;
-            return tutorId === "arthur" ? 0.90 : 1.03;
+            return tutorId === "arthur" ? 0.90 : 1.02;
         }
 
         function updateTtsStatusUI(msg, isWarn = false) {
@@ -855,17 +867,23 @@
             const g = String(v.gender || "").toLowerCase();
             if (targetGender && g && g !== targetGender) return -100;
             let score = 0;
+            const pitch = String(v.pitch || "").toLowerCase();
             const blob = `${v.id || ""} ${v.display_name || ""} ${v.accent || ""} ${v.pitch || ""} ${v.persona || ""} ${v.context || ""} ${v.description || ""}`.toLowerCase();
             if (g === targetGender) score += 20;
-            if (/british|en-gb|london|rp|received pronunciation|bbc|england/.test(blob)) score += 10;
+            if (/british|en-gb|london|rp|received pronunciation|bbc|england|oxford/.test(blob)) score += 10;
+            if (/\b(rp|received pronunciation|london|oxford|bbc|southern|posh|classic british|british rp)\b/.test(blob)) score += 6;
             if (targetGender === "male") {
-                if (String(v.pitch || "").toLowerCase() === "low") score += 8;
+                if (pitch === "low") score += 8;
                 if (/deep|baritone|resonant|rich|velvet|authoritative|warm|mature|gentleman/.test(blob)) score += 5;
             } else {
-                if (/warm|clear|articulate|expressive|elegant|cultured/.test(blob)) score += 5;
+                if (pitch === "medium") score += 4;
+                else if (pitch === "low") score += 2;
+                else if (pitch === "high") score -= 3;
+                if (/velvet|silky|luminous|warm|rich|poised|refined|sophisticated|elegant|cultured|classic|articulate|crisp|expressive|graceful|charming|engaging|mature|theatrical|gentle|intimate/.test(blob)) score += 6;
             }
-            if (/audiobook|narration|narrator|drama|story|actor|acting|conversational/.test(blob)) score += 6;
+            if (/audiobook|narration|narrator|drama|theatre|theater|stage|film|story|actor|actress|acting|dialogue|conversational/.test(blob)) score += 6;
             if (/news|advisor|educat|tutor|host/.test(blob)) score += 2;
+            if (/\b(ivr|customer service|support|sales|robotic|flat|monotone)\b/.test(blob)) score -= 4;
             return score;
         }
 
@@ -929,9 +947,10 @@
                     if (maleTop && (!updated.aiVoiceArthur || ["Fenrir", "Charon", "Puck"].includes(updated.aiVoiceArthur))) {
                         updated.aiVoiceArthur = maleTop.value;
                     }
-                    if (femaleTop && (!updated.aiVoiceEloise || ["Kore", "Zephyr"].includes(updated.aiVoiceEloise))) {
+                    if (femaleTop && (!updated.aiVoiceEloise || !updated.eloiseActressMigrated || ["Kore", "Zephyr"].includes(updated.aiVoiceEloise))) {
                         updated.aiVoiceEloise = femaleTop.value;
                     }
+                    if (femaleTop) updated.eloiseActressMigrated = true;
                     saveStore(updated);
 
                     if (compact.length > 0) {
@@ -2898,7 +2917,7 @@ ${tr}`;
             const previewAiVoice = aiVoiceSel && aiVoiceSel.value ? aiVoiceSel.value : "";
             const sample = state.tutor === "arthur"
                 ? `Good afternoon! I'm Arthur, your British English tutor from London. Shall we practise a spot of proper English today?`
-                : `Hello there! I'm Eloise, your British English tutor from London. Lovely to practise proper English with you today!`;
+                : `Good afternoon! I'm Eloise, your British English tutor from London. It's an absolute pleasure to practise proper, effortless British pronunciation with you today — shall we begin?`;
             speakText(sample, null, { engine: previewEngine, aiVoice: previewAiVoice });
         }
 
