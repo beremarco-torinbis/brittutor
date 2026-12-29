@@ -240,7 +240,7 @@
                     <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0"></span>
                     <p id="liveTranscriptText" class="text-xs text-rose-200 font-medium truncate">Sto ascoltando...</p>
                 </div>
-                <span class="text-[10px] font-bold uppercase text-rose-400 shrink-0">Tocca 🎤 per fermare</span>
+                <span id="liveTranscriptHint" class="text-[10px] font-bold uppercase text-rose-400 shrink-0">Tocca 🎤 per fermare</span>
             </div>
 
             <!-- Barra di Input (resta sempre sopra la tastiera Android grazie a 100dvh) -->
@@ -383,7 +383,7 @@
 
     <!-- ==================== MODAL IMPOSTAZIONI (API KEY + VOCE UK) ==================== -->
     <div id="settingsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto custom-scroll p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
                 <h3 class="text-base font-bold text-white">⚙️ Impostazioni BritTutor</h3>
                 <button onclick="closeSettingsModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
@@ -422,6 +422,29 @@
                         <option value="gemini-3.5-flash-lite">🚀 gemini-3.5-flash-lite (Ultra-rapido)</option>
                     </select>
                     <p class="text-[11px] text-slate-400 mt-1">Se hydrogen supera 8s o dà 503, passa automaticamente a helium.</p>
+                </div>
+
+                <!-- Microfono & Trascrizione -->
+                <div class="pt-2 border-t border-slate-800 space-y-2.5">
+                    <div>
+                        <label for="micEngineSelect" class="block font-bold text-slate-300 mb-1">Motore Microfono (Qualità trascrizione)</label>
+                        <select id="micEngineSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
+                            <option value="ai" selected>✨ AI Audio — gemini-3.5-transcribe (Più precisa)</option>
+                            <option value="browser">🌐 Browser — Web Speech API (Istantanea)</option>
+                        </select>
+                        <p class="text-[11px] text-slate-400 mt-1">AI Audio capisce meglio l'accento italiano e non taglia le frasi durante le pause.</p>
+                    </div>
+                    <div>
+                        <label for="micLangSelect" class="block font-bold text-slate-300 mb-1">Accento Microfono Browser</label>
+                        <select id="micLangSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
+                            <option value="en-GB" selected>🇬🇧 Inglese Britannico (en-GB)</option>
+                            <option value="en-US">🇺🇸 Inglese Internazionale (en-US, più tollerante)</option>
+                        </select>
+                    </div>
+                    <label class="flex items-center gap-2.5 cursor-pointer select-none pt-0.5">
+                        <input type="checkbox" id="micAutoSendCheckbox" class="w-4 h-4 accent-rose-500 rounded">
+                        <span class="text-[11px] text-slate-300">Invia automaticamente dopo la trascrizione (disattivato = puoi controllare e modificare il testo)</span>
+                    </label>
                 </div>
             </div>
 
@@ -492,7 +515,10 @@
         const API_KEY_STORAGE = "brittutor_gemini_api_key";
         const GEMINI_MODEL = "gemini-4-hydrogen";
         const GEMINI_FALLBACK_MODEL = "gemini-helium";
+        const GEMINI_TRANSCRIBE_MODEL = "gemini-3.5-transcribe";
         const VALID_MODELS = ["gemini-4-hydrogen", "gemini-helium", "gemini-3.5-flash-lite"];
+        const VALID_MIC_ENGINES = ["ai", "browser"];
+        const VALID_MIC_LANGS = ["en-GB", "en-US"];
 
         const CEFR_LEVELS = ["B1", "B1+", "B2", "B2+", "C1"];
         const XP_THRESHOLDS = { "B1": 0, "B1+": 120, "B2": 280, "B2+": 480, "C1": 720 };
@@ -519,9 +545,13 @@
             level: "B1",
             scenario: "Vita quotidiana (B1)",
             aiModel: GEMINI_MODEL,
+            micEngine: "ai",
+            micLang: "en-GB",
+            micAutoSend: false,
             autoAudio: true,
             audioUnlocked: false,
             isListening: false,
+            isTranscribing: false,
             isThinking: false,
             isSpeaking: false,
             messages: [],
@@ -533,6 +563,11 @@
         let recognition = null;
         let coachRecognition = null;
         let isCoachListening = false;
+        let isCoachTranscribing = false;
+        let chatRecorder = null;
+        let coachRecorder = null;
+        let recordTimer = null;
+        let recordAutoStopTimer = null;
         let coachTarget = { text: "", ipa: "", tip: "" };
         let lipSyncTimer = null;
         let thinkingTimer = null;
@@ -567,6 +602,9 @@
                         voiceName: typeof d.voiceName === "string" ? d.voiceName : "",
                         voiceRate: typeof d.voiceRate === "string" ? d.voiceRate : "1.0",
                         aiModel: VALID_MODELS.includes(d.aiModel) ? d.aiModel : GEMINI_MODEL,
+                        micEngine: VALID_MIC_ENGINES.includes(d.micEngine) ? d.micEngine : "ai",
+                        micLang: VALID_MIC_LANGS.includes(d.micLang) ? d.micLang : "en-GB",
+                        micAutoSend: typeof d.micAutoSend === "boolean" ? d.micAutoSend : false,
                         lessons: Array.isArray(d.lessons) ? d.lessons : [],
                         phrases: Array.isArray(d.phrases) ? d.phrases : [],
                         vocab: Array.isArray(d.vocab) ? d.vocab : [],
@@ -574,7 +612,7 @@
                     };
                 }
             } catch (e) {}
-            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceRate: "1.0", aiModel: GEMINI_MODEL, lessons: [], phrases: [], vocab: [], lastSummary: null };
+            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceRate: "1.0", aiModel: GEMINI_MODEL, micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
         }
 
         function saveStore(data) {
@@ -590,12 +628,21 @@
             state.tutor = store.tutor;
             state.level = store.level;
             state.aiModel = VALID_MODELS.includes(store.aiModel) ? store.aiModel : GEMINI_MODEL;
+            state.micEngine = VALID_MIC_ENGINES.includes(store.micEngine) ? store.micEngine : "ai";
+            state.micLang = VALID_MIC_LANGS.includes(store.micLang) ? store.micLang : "en-GB";
+            state.micAutoSend = !!store.micAutoSend;
             document.getElementById("levelSelect").value = state.level;
             if (store.voiceRate) {
                 document.getElementById("rateSelect").value = store.voiceRate;
             }
             const modelSel = document.getElementById("modelSelect");
             if (modelSel) modelSel.value = state.aiModel;
+            const micEngSel = document.getElementById("micEngineSelect");
+            if (micEngSel) micEngSel.value = state.micEngine;
+            const micLangSel = document.getElementById("micLangSelect");
+            if (micLangSel) micLangSel.value = state.micLang;
+            const micAutoCb = document.getElementById("micAutoSendCheckbox");
+            if (micAutoCb) micAutoCb.checked = state.micAutoSend;
 
             initVoices();
             initSpeechRecognition();
@@ -781,45 +828,214 @@
         }
 
         // ============================================================
-        // 6. FIX MICROFONO CHROME ANDROID (continuous=false, interim=true)
+        // 6. MICROFONO: AI AUDIO (gemini-3.5-transcribe) + WEB SPEECH API
         // ============================================================
+        function canUseMediaRecorder() {
+            return !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function" && typeof window.MediaRecorder === "function");
+        }
+
+        function pickSupportedAudioMime() {
+            if (typeof window.MediaRecorder !== "function" || typeof MediaRecorder.isTypeSupported !== "function") return "";
+            const candidates = [
+                "audio/webm;codecs=opus",
+                "audio/webm",
+                "audio/mp4;codecs=mp4a.40.2",
+                "audio/mp4",
+                "audio/ogg;codecs=opus",
+                "audio/ogg"
+            ];
+            return candidates.find(t => {
+                try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; }
+            }) || "";
+        }
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const result = String(reader.result || "");
+                    const idx = result.indexOf(",");
+                    resolve(idx >= 0 ? result.slice(idx + 1) : result);
+                };
+                reader.onerror = () => reject(new Error("Errore lettura audio registrato."));
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function normalizeMimeType(rawMime) {
+            const base = String(rawMime || "").split(";")[0].trim().toLowerCase();
+            if (base.startsWith("audio/")) return base;
+            if (base === "video/webm") return "audio/webm";
+            return "audio/webm";
+        }
+
+        function cleanTranscriptText(raw) {
+            let txt = String(raw || "").replace(/\s+/g, " ").trim();
+            if (txt.length >= 2 && ((txt.startsWith('"') && txt.endsWith('"')) || (txt.startsWith("“") && txt.endsWith("”")))) {
+                txt = txt.slice(1, -1).trim();
+            }
+            return txt;
+        }
+
+        function pickBestTranscript(resultList) {
+            if (!resultList || !resultList.length) return "";
+            let best = resultList[0];
+            let bestConf = typeof best.confidence === "number" ? best.confidence : -1;
+            for (let i = 1; i < resultList.length; i++) {
+                const alt = resultList[i];
+                const conf = typeof alt.confidence === "number" ? alt.confidence : -1;
+                if (alt && alt.transcript && conf > bestConf) {
+                    best = alt;
+                    bestConf = conf;
+                }
+            }
+            return String(best?.transcript || "").trim();
+        }
+
+        function mergeTranscriptChunks(existing, addition) {
+            const a = String(existing || "").trim();
+            const b = String(addition || "").trim();
+            if (!b) return a;
+            if (!a) return b;
+            const aLow = a.toLowerCase();
+            const bLow = b.toLowerCase();
+            if (bLow.startsWith(aLow)) return b;
+            if (aLow.endsWith(bLow)) return a;
+            const aWords = a.split(/\s+/);
+            const bWords = b.split(/\s+/);
+            const maxOverlap = Math.min(aWords.length, bWords.length, 6);
+            for (let len = maxOverlap; len >= 1; len--) {
+                const tail = aWords.slice(-len).join(" ").toLowerCase();
+                const head = bWords.slice(0, len).join(" ").toLowerCase();
+                if (tail === head) {
+                    return aWords.concat(bWords.slice(len)).join(" ").trim();
+                }
+            }
+            return `${a} ${b}`.replace(/\s+/g, " ").trim();
+        }
+
+        function clearRecordTimers() {
+            if (recordTimer) { clearInterval(recordTimer); recordTimer = null; }
+            if (recordAutoStopTimer) { clearTimeout(recordAutoStopTimer); recordAutoStopTimer = null; }
+        }
+
+        function stopStreamTracks(stream) {
+            if (stream && typeof stream.getTracks === "function") {
+                stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+            }
+        }
+
+        async function transcribeAudioWithGemini(blob, apiKey) {
+            if (!blob || blob.size < 800) {
+                throw new Error("Audio troppo breve: parla un po' più a lungo e vicino al microfono.");
+            }
+            if (blob.size > 4 * 1024 * 1024) {
+                throw new Error("Registrazione troppo lunga (max 60 secondi).");
+            }
+            const base64Audio = await blobToBase64(blob);
+            const mimeType = normalizeMimeType(blob.type);
+            const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
+            const instruction = "Transcribe the spoken English accurately verbatim. Keep the exact words spoken (do not fix grammar mistakes, do not translate, do not add explanations or comments). Return only the transcript.";
+
+            const buildPayload = (model) => {
+                const p = {
+                    model,
+                    input: [
+                        { type: "audio", data: base64Audio, mime_type: mimeType },
+                        { type: "text", text: instruction }
+                    ],
+                    store: false
+                };
+                if (model === GEMINI_FALLBACK_MODEL) {
+                    p.generation_config = { thinking_level: "minimal" };
+                }
+                return p;
+            };
+
+            let data;
+            try {
+                data = await fetchWithBackoff(url, buildPayload(GEMINI_TRANSCRIBE_MODEL), apiKey, 0, 15000);
+            } catch (err) {
+                if (err && (err.status === 404 || err.status === 429 || err.status === 503 || err.isTimeout)) {
+                    showToast("Passo alla trascrizione rapida di backup...", "info");
+                    data = await fetchWithBackoff(url, buildPayload(GEMINI_FALLBACK_MODEL), apiKey, 1, 30000);
+                } else {
+                    throw err;
+                }
+            }
+
+            const txt = cleanTranscriptText(extractTextFromInteraction(data));
+            if (!txt) {
+                throw new Error("Non ho rilevato parole chiare nell'audio. Riprova!");
+            }
+            return txt;
+        }
+
+        function deliverTranscribedText(rawText) {
+            const text = cleanTranscriptText(rawText);
+            if (!text) return;
+            const inp = document.getElementById("chatInput");
+            if (state.micAutoSend) {
+                inp.value = "";
+                processUserMessage(text, "spoken");
+            } else {
+                const existing = inp.value.trim();
+                inp.value = existing ? mergeTranscriptChunks(existing, text) : text;
+                showToast("Trascrizione pronta: controlla e premi Invia", "success");
+            }
+        }
+
         function initSpeechRecognition() {
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SR) {
-                const btn = document.getElementById("micBtn");
-                btn.disabled = true;
-                btn.classList.add("opacity-40");
+                if (!canUseMediaRecorder()) {
+                    const btn = document.getElementById("micBtn");
+                    btn.disabled = true;
+                    btn.classList.add("opacity-40");
+                }
                 return;
             }
 
             recognition = new SR();
             recognition.continuous = false; // Fix Chrome Android per evitare parole duplicate
             recognition.interimResults = true;
-            recognition.lang = "en-GB";
+            recognition.maxAlternatives = 5;
+            recognition.lang = state.micLang || "en-GB";
 
             let finalStr = "";
+            let preMicText = "";
+            let lastInterim = "";
 
             recognition.onstart = () => {
                 finalStr = "";
+                lastInterim = "";
+                preMicText = document.getElementById("chatInput").value.trim();
                 state.isListening = true;
                 window.speechSynthesis.cancel();
                 setAvatarState("listening");
                 document.getElementById("micBtn").classList.add("bg-rose-600", "mic-pulse");
                 document.getElementById("micBtn").classList.remove("bg-slate-800");
                 document.getElementById("liveTranscriptBar").classList.remove("hidden");
-                document.getElementById("liveTranscriptText").textContent = "Parla in inglese...";
+                document.getElementById("liveTranscriptText").textContent = `Parla in inglese (${recognition.lang})...`;
+                document.getElementById("liveTranscriptHint").textContent = "Tocca 🎤 per fermare";
             };
 
             recognition.onresult = (e) => {
                 let interim = "";
                 for (let i = e.resultIndex; i < e.results.length; i++) {
-                    if (e.results[i].isFinal) finalStr += e.results[i][0].transcript;
-                    else interim += e.results[i][0].transcript;
+                    const best = pickBestTranscript(e.results[i]);
+                    if (!best) continue;
+                    if (e.results[i].isFinal) {
+                        finalStr = mergeTranscriptChunks(finalStr, best);
+                    } else {
+                        interim = mergeTranscriptChunks(interim, best);
+                    }
                 }
-                const live = (finalStr + interim).trim();
+                lastInterim = interim;
+                const live = mergeTranscriptChunks(finalStr, interim);
                 if (live) {
                     document.getElementById("liveTranscriptText").textContent = `"${live}"`;
-                    document.getElementById("chatInput").value = live;
+                    document.getElementById("chatInput").value = preMicText ? mergeTranscriptChunks(preMicText, live) : live;
                 }
             };
 
@@ -832,32 +1048,160 @@
 
             recognition.onend = () => {
                 stopMicUI();
-                const text = (finalStr || document.getElementById("chatInput").value).trim();
-                if (text) {
-                    document.getElementById("chatInput").value = "";
-                    processUserMessage(text, "spoken");
+                const captured = mergeTranscriptChunks(finalStr, lastInterim);
+                finalStr = "";
+                lastInterim = "";
+                if (captured) {
+                    document.getElementById("chatInput").value = preMicText;
+                    preMicText = "";
+                    deliverTranscribedText(captured);
+                } else {
+                    preMicText = "";
                 }
             };
         }
 
+        async function startAiChatRecording(apiKey) {
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    }
+                });
+            } catch (e) {
+                showToast("Permesso microfono negato. Attivalo nelle impostazioni del browser.", "error");
+                return;
+            }
+
+            const chosenMime = pickSupportedAudioMime();
+            let recorder;
+            try {
+                recorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+            } catch (_) {
+                recorder = new MediaRecorder(stream);
+            }
+
+            const chunks = [];
+            let cancelled = false;
+            const startedAt = Date.now();
+            chatRecorder = { recorder, stream, cancel: () => { cancelled = true; try { recorder.stop(); } catch (_) {} stopStreamTracks(stream); } };
+
+            recorder.ondataavailable = (ev) => {
+                if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+            };
+
+            recorder.onerror = () => {
+                clearRecordTimers();
+                stopStreamTracks(stream);
+                chatRecorder = null;
+                stopMicUI();
+                showToast("Errore durante la registrazione audio.", "error");
+            };
+
+            recorder.onstop = async () => {
+                clearRecordTimers();
+                stopStreamTracks(stream);
+                const mime = recorder.mimeType || chosenMime || "audio/webm";
+                chatRecorder = null;
+                if (cancelled) { stopMicUI(); return; }
+
+                const blob = new Blob(chunks, { type: mime });
+                state.isListening = false;
+                state.isTranscribing = true;
+                document.getElementById("micBtn").classList.remove("bg-rose-600", "mic-pulse");
+                document.getElementById("micBtn").classList.add("bg-amber-600");
+                document.getElementById("micBtn").disabled = true;
+                document.getElementById("liveTranscriptBar").classList.remove("hidden");
+                document.getElementById("liveTranscriptHint").textContent = "Attendere...";
+                let sec = 0;
+                document.getElementById("liveTranscriptText").textContent = "Trascrizione AI in corso...";
+                recordTimer = setInterval(() => {
+                    sec += 1;
+                    document.getElementById("liveTranscriptText").textContent = `Trascrizione AI in corso... (${sec}s)`;
+                }, 1000);
+
+                try {
+                    const transcript = await transcribeAudioWithGemini(blob, apiKey);
+                    clearRecordTimers();
+                    state.isTranscribing = false;
+                    stopMicUI();
+                    deliverTranscribedText(transcript);
+                } catch (err) {
+                    clearRecordTimers();
+                    state.isTranscribing = false;
+                    stopMicUI();
+                    showToast(err.message || "Errore trascrizione audio.", "error");
+                }
+            };
+
+            window.speechSynthesis.cancel();
+            state.isListening = true;
+            setAvatarState("listening");
+            document.getElementById("micBtn").classList.add("bg-rose-600", "mic-pulse");
+            document.getElementById("micBtn").classList.remove("bg-slate-800");
+            document.getElementById("liveTranscriptBar").classList.remove("hidden");
+            document.getElementById("liveTranscriptText").textContent = "Registrazione AI attiva (0s)...";
+            document.getElementById("liveTranscriptHint").textContent = "Tocca 🎤 per trascrivere";
+
+            recordTimer = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+                document.getElementById("liveTranscriptText").textContent = `Registrazione AI attiva (${elapsed}s)...`;
+            }, 1000);
+            recordAutoStopTimer = setTimeout(() => {
+                if (chatRecorder && chatRecorder.recorder.state === "recording") {
+                    chatRecorder.recorder.stop();
+                }
+            }, 60000);
+
+            recorder.start();
+        }
+
         function toggleMicrophone() {
             unlockAudioForAndroid();
+            if (state.isTranscribing) return;
+
+            // Stop active AI recording
+            if (chatRecorder && chatRecorder.recorder && chatRecorder.recorder.state === "recording") {
+                chatRecorder.recorder.stop();
+                return;
+            }
+            // Stop active Browser recognition
+            if (state.isListening && recognition) {
+                recognition.stop();
+                return;
+            }
+
+            const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+            if (state.micEngine === "ai" && apiKey && canUseMediaRecorder()) {
+                startAiChatRecording(apiKey);
+                return;
+            }
+
+            if (state.micEngine === "ai" && !apiKey) {
+                showToast("Per la trascrizione AI inserisci la API Key in ⚙️ (uso il microfono browser).", "info");
+            }
+
             if (!recognition) {
                 showToast("Usa Chrome Android in HTTPS per il microfono.", "error");
                 return;
             }
-            if (state.isListening) {
-                recognition.stop();
-            } else {
-                try { recognition.start(); } catch (e) { recognition.stop(); }
-            }
+            recognition.lang = state.micLang || "en-GB";
+            try { recognition.start(); } catch (e) { try { recognition.stop(); } catch (_) {} }
         }
 
         function stopMicUI() {
+            clearRecordTimers();
             state.isListening = false;
-            document.getElementById("micBtn").classList.remove("bg-rose-600", "mic-pulse");
-            document.getElementById("micBtn").classList.add("bg-slate-800");
+            state.isTranscribing = false;
+            const btn = document.getElementById("micBtn");
+            btn.disabled = false;
+            btn.classList.remove("bg-rose-600", "bg-amber-600", "mic-pulse");
+            btn.classList.add("bg-slate-800");
             document.getElementById("liveTranscriptBar").classList.add("hidden");
+            document.getElementById("liveTranscriptHint").textContent = "Tocca 🎤 per fermare";
             if (!state.isThinking && !state.isSpeaking) setAvatarState("idle");
         }
 
@@ -1550,7 +1894,12 @@ Frase: "${userText}"`;
         }
 
         function closeCoachModal() {
-            if (coachRecognition && isCoachListening) coachRecognition.stop();
+            if (coachRecorder) { coachRecorder.cancel(); coachRecorder = null; }
+            if (coachRecognition && isCoachListening) { try { coachRecognition.stop(); } catch (_) {} }
+            isCoachListening = false;
+            isCoachTranscribing = false;
+            const btn = document.getElementById("coachMicBtn");
+            if (btn) { btn.disabled = false; btn.classList.remove("mic-pulse", "bg-amber-600"); btn.classList.add("bg-rose-600"); }
             window.speechSynthesis.cancel();
             document.getElementById("coachModal").classList.add("hidden");
             document.getElementById("coachModal").classList.remove("flex");
@@ -1558,16 +1907,101 @@ Frase: "${userText}"`;
 
         function speakCoachTarget(rate) { speakText(coachTarget.text, rate); }
 
+        async function startAiCoachRecording(apiKey) {
+            const btn = document.getElementById("coachMicBtn");
+            const status = document.getElementById("coachMicStatus");
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                });
+            } catch (e) {
+                status.textContent = "Permesso microfono negato.";
+                return;
+            }
+
+            const chosenMime = pickSupportedAudioMime();
+            let recorder;
+            try {
+                recorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+            } catch (_) {
+                recorder = new MediaRecorder(stream);
+            }
+            const chunks = [];
+            let cancelled = false;
+            coachRecorder = {
+                recorder,
+                stream,
+                cancel: () => { cancelled = true; try { recorder.stop(); } catch (_) {} stopStreamTracks(stream); }
+            };
+
+            recorder.ondataavailable = (ev) => {
+                if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+            };
+            recorder.onerror = () => {
+                stopStreamTracks(stream);
+                coachRecorder = null;
+                isCoachListening = false;
+                btn.disabled = false;
+                btn.classList.remove("mic-pulse", "bg-amber-600");
+                btn.classList.add("bg-rose-600");
+                status.textContent = "Errore microfono. Riprova!";
+            };
+            recorder.onstop = async () => {
+                stopStreamTracks(stream);
+                const mime = recorder.mimeType || chosenMime || "audio/webm";
+                coachRecorder = null;
+                isCoachListening = false;
+                if (cancelled) return;
+
+                isCoachTranscribing = true;
+                btn.classList.remove("mic-pulse", "bg-rose-600");
+                btn.classList.add("bg-amber-600");
+                btn.disabled = true;
+                status.textContent = "Analisi audio AI in corso...";
+                try {
+                    const blob = new Blob(chunks, { type: mime });
+                    const heard = await transcribeAudioWithGemini(blob, apiKey);
+                    evaluatePronunciation(coachTarget.text, heard);
+                } catch (err) {
+                    status.textContent = err.message || "Non ho sentito bene. Riprova!";
+                } finally {
+                    isCoachTranscribing = false;
+                    btn.disabled = false;
+                    btn.classList.remove("bg-amber-600");
+                    btn.classList.add("bg-rose-600");
+                }
+            };
+
+            window.speechSynthesis.cancel();
+            isCoachListening = true;
+            btn.classList.add("mic-pulse");
+            status.textContent = "Sto registrando... tocca per analizzare";
+            recorder.start();
+        }
+
         function toggleCoachMic() {
             unlockAudioForAndroid();
+            if (isCoachTranscribing) return;
+            if (coachRecorder && coachRecorder.recorder && coachRecorder.recorder.state === "recording") {
+                coachRecorder.recorder.stop();
+                return;
+            }
+            const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+            if (state.micEngine === "ai" && apiKey && canUseMediaRecorder()) {
+                startAiCoachRecording(apiKey);
+                return;
+            }
+
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SR) { showToast("Microfono non supportato.", "error"); return; }
             if (isCoachListening && coachRecognition) { coachRecognition.stop(); return; }
 
             coachRecognition = new SR();
-            coachRecognition.lang = "en-GB";
+            coachRecognition.lang = state.micLang || "en-GB";
             coachRecognition.continuous = false;
             coachRecognition.interimResults = false;
+            coachRecognition.maxAlternatives = 5;
 
             const btn = document.getElementById("coachMicBtn");
             const status = document.getElementById("coachMicStatus");
@@ -1578,7 +2012,7 @@ Frase: "${userText}"`;
                 btn.classList.add("mic-pulse");
                 status.textContent = "Sto ascoltando...";
             };
-            coachRecognition.onresult = (e) => evaluatePronunciation(coachTarget.text, e.results[0][0].transcript);
+            coachRecognition.onresult = (e) => evaluatePronunciation(coachTarget.text, pickBestTranscript(e.results[0]));
             coachRecognition.onerror = () => { status.textContent = "Non ho sentito bene. Riprova!"; };
             coachRecognition.onend = () => { isCoachListening = false; btn.classList.remove("mic-pulse"); };
             try {
@@ -1853,6 +2287,18 @@ ${tr}`;
             if (modelSel) {
                 modelSel.value = VALID_MODELS.includes(store.aiModel) ? store.aiModel : GEMINI_MODEL;
             }
+            const micEngSel = document.getElementById("micEngineSelect");
+            if (micEngSel) {
+                micEngSel.value = VALID_MIC_ENGINES.includes(store.micEngine) ? store.micEngine : "ai";
+            }
+            const micLangSel = document.getElementById("micLangSelect");
+            if (micLangSel) {
+                micLangSel.value = VALID_MIC_LANGS.includes(store.micLang) ? store.micLang : "en-GB";
+            }
+            const micAutoCb = document.getElementById("micAutoSendCheckbox");
+            if (micAutoCb) {
+                micAutoCb.checked = !!store.micAutoSend;
+            }
             populateVoices();
             document.getElementById("apiKeyInput").value = localStorage.getItem(API_KEY_STORAGE) || "";
             document.getElementById("settingsModal").classList.remove("hidden");
@@ -1875,9 +2321,26 @@ ${tr}`;
                 store.aiModel = modelSel.value;
                 state.aiModel = modelSel.value;
             }
+            const micEngSel = document.getElementById("micEngineSelect");
+            if (micEngSel && VALID_MIC_ENGINES.includes(micEngSel.value)) {
+                store.micEngine = micEngSel.value;
+                state.micEngine = micEngSel.value;
+            }
+            const micLangSel = document.getElementById("micLangSelect");
+            if (micLangSel && VALID_MIC_LANGS.includes(micLangSel.value)) {
+                store.micLang = micLangSel.value;
+                state.micLang = micLangSel.value;
+                if (recognition) recognition.lang = state.micLang;
+            }
+            const micAutoCb = document.getElementById("micAutoSendCheckbox");
+            if (micAutoCb) {
+                store.micAutoSend = !!micAutoCb.checked;
+                state.micAutoSend = !!micAutoCb.checked;
+            }
             saveStore(store);
             closeSettingsModal();
-            showToast(`Impostazioni salvate (${state.aiModel})`, "success");
+            const micLabel = state.micEngine === "ai" ? "AI Audio" : `Browser ${state.micLang}`;
+            showToast(`Impostazioni salvate (${state.aiModel} • Mic: ${micLabel})`, "success");
         }
 
         function testSelectedVoice() {
