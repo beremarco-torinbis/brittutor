@@ -399,8 +399,9 @@
 
                 <!-- Voce en-GB -->
                 <div>
-                    <label for="voiceSelect" class="block font-bold text-slate-300 mb-1">Voce Inglese Britannico (en-GB)</label>
+                    <label id="voiceSelectLabel" for="voiceSelect" class="block font-bold text-slate-300 mb-1">Voce Inglese Britannico (en-GB)</label>
                     <select id="voiceSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none"></select>
+                    <p id="voiceHintText" class="text-[11px] text-slate-400 mt-1">Ogni tutor (Eloise / Arthur) salva la propria voce separatamente.</p>
                 </div>
 
                 <!-- Velocità -->
@@ -527,14 +528,14 @@
             eloise: {
                 name: "Eloise",
                 label: "Eloise • UK Tutor",
-                prefs: ["google uk english female", "sonia", "libby", "kate", "serena", "hazel", "gba"],
+                prefs: ["google uk english female", "en-gb-x-gba", "en-gb-x-gbc", "en-gb-x-gbg", "en-gb-x-fis", "female", "sonia", "libby", "kate", "serena", "hazel", "martha", "emma", "amy", "charlotte", "gba", "gbc", "gbg"],
                 greeting: "Hello! Lovely to meet you. I'm Eloise, your British English tutor. Shall we start practising at B1 level and work our way up to C1? What's on your mind today?",
                 greetingIt: "Ciao! Piacere di conoscerti. Sono Eloise, la tua tutor di inglese britannico. Iniziamo dal livello B1 per arrivare fino al C1? Di cosa vuoi parlare oggi?"
             },
             arthur: {
                 name: "Arthur",
                 label: "Arthur • UK Tutor",
-                prefs: ["google uk english male", "ryan", "daniel", "george", "arthur", "gbb"],
+                prefs: ["google uk english male", "en-gb-x-gbb", "en-gb-x-gbd", "en-gb-x-rjs", "male", "ryan", "daniel", "george", "arthur", "oliver", "alfie", "thomas", "brian", "edward", "gbb", "gbd", "rjs"],
                 greeting: "Good day! Pleasure to meet you. I'm Arthur, your British English tutor. Let's refine your grammar, sentence structure, and British pronunciation. What shall we discuss?",
                 greetingIt: "Buongiorno! Piacere di conoscerti. Sono Arthur, il tuo tutor di inglese britannico. Perfezioniamo grammatica, costruzione della frase e pronuncia UK. Di cosa parliamo?"
             }
@@ -600,6 +601,8 @@
                         level: d.level || "B1",
                         tutor: d.tutor || "eloise",
                         voiceName: typeof d.voiceName === "string" ? d.voiceName : "",
+                        voiceNameEloise: typeof d.voiceNameEloise === "string" ? d.voiceNameEloise : (typeof d.voiceName === "string" ? d.voiceName : ""),
+                        voiceNameArthur: typeof d.voiceNameArthur === "string" ? d.voiceNameArthur : "",
                         voiceRate: typeof d.voiceRate === "string" ? d.voiceRate : "1.0",
                         aiModel: VALID_MODELS.includes(d.aiModel) ? d.aiModel : GEMINI_MODEL,
                         micEngine: VALID_MIC_ENGINES.includes(d.micEngine) ? d.micEngine : "ai",
@@ -612,7 +615,7 @@
                     };
                 }
             } catch (e) {}
-            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceRate: "1.0", aiModel: GEMINI_MODEL, micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
+            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", voiceRate: "1.0", aiModel: GEMINI_MODEL, micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
         }
 
         function saveStore(data) {
@@ -712,38 +715,90 @@
             window.speechSynthesis.onvoiceschanged = load;
         }
 
-        function populateVoices() {
-            const sel = document.getElementById("voiceSelect");
+        function getVoiceCandidateLists() {
             const uk = availableVoices.filter(v => v.lang.replace("_", "-").toLowerCase() === "en-gb");
             const en = availableVoices.filter(v => v.lang.toLowerCase().startsWith("en") && !uk.includes(v));
-            const list = [...uk, ...en];
+            return { uk, en, list: [...uk, ...en] };
+        }
+
+        function getSavedVoiceForTutor(tutorId, store) {
+            return tutorId === "arthur" ? (store.voiceNameArthur || "") : (store.voiceNameEloise || "");
+        }
+
+        function resolveTutorVoice(tutorId, store) {
+            const { uk, list } = getVoiceCandidateLists();
+            if (list.length === 0) return { voice: null, idx: -1, ukCount: 0, list };
+
+            const savedName = getSavedVoiceForTutor(tutorId, store);
+            if (savedName) {
+                const savedIdx = list.findIndex(v => v.name === savedName);
+                if (savedIdx >= 0) return { voice: list[savedIdx], idx: savedIdx, ukCount: uk.length, list };
+            }
+
+            const prefs = TUTORS[tutorId].prefs;
+            let bestIdx = -1;
+            for (const p of prefs) {
+                const found = list.findIndex(v => v.name.toLowerCase().includes(p));
+                if (found >= 0) { bestIdx = found; break; }
+            }
+
+            // Se Arthur non ha una voce salvata e finirebbe sulla stessa di Eloise, scegli un'altra voce en-GB se presente
+            if (tutorId === "arthur" && uk.length >= 2) {
+                const eloiseVoice = resolveTutorVoice("eloise", store).voice;
+                if (bestIdx < 0 || (eloiseVoice && list[bestIdx].name === eloiseVoice.name)) {
+                    const altIdx = list.findIndex(v =>
+                        v.lang.replace("_", "-").toLowerCase() === "en-gb" &&
+                        (!eloiseVoice || v.name !== eloiseVoice.name)
+                    );
+                    if (altIdx >= 0) bestIdx = altIdx;
+                }
+            }
+
+            if (bestIdx < 0) bestIdx = 0;
+            return { voice: list[bestIdx], idx: bestIdx, ukCount: uk.length, list };
+        }
+
+        function getPitchForTutor(tutorId, activeVoice, store) {
+            const otherTutor = tutorId === "arthur" ? "eloise" : "arthur";
+            const otherVoice = resolveTutorVoice(otherTutor, store).voice;
+            const sameVoice = !activeVoice || !otherVoice || activeVoice.name === otherVoice.name;
+            if (!sameVoice) return 1.0;
+            return tutorId === "arthur" ? 0.82 : 1.05;
+        }
+
+        function populateVoices() {
+            const sel = document.getElementById("voiceSelect");
+            const lbl = document.getElementById("voiceSelectLabel");
+            const hint = document.getElementById("voiceHintText");
+            const tName = TUTORS[state.tutor].name;
+            if (lbl) lbl.textContent = `Voce Inglese Britannico per ${tName} (en-GB)`;
+
+            const store = loadStore();
+            const resolved = resolveTutorVoice(state.tutor, store);
+            const { list, ukCount } = resolved;
 
             sel.innerHTML = "";
             if (list.length === 0) {
                 sel.innerHTML = `<option value="">Voce predefinita en-GB</option>`;
+                if (hint) hint.textContent = "Il telefono usa una sola voce en-GB: Arthur usa automaticamente un tono più basso.";
                 return;
-            }
-
-            const store = loadStore();
-            const prefs = TUTORS[state.tutor].prefs;
-            let bestIdx = 0;
-            const savedIdx = store.voiceName ? list.findIndex(v => v.name === store.voiceName) : -1;
-            if (savedIdx >= 0) {
-                bestIdx = savedIdx;
-            } else {
-                for (let i = 0; i < list.length; i++) {
-                    const n = list[i].name.toLowerCase();
-                    if (prefs.some(p => n.includes(p))) { bestIdx = i; break; }
-                }
             }
 
             list.forEach((v, idx) => {
                 const opt = document.createElement("option");
                 opt.value = v.name;
                 opt.textContent = `${v.lang.toLowerCase().includes("gb") ? "🇬🇧 " : ""}${v.name}`;
-                if (idx === bestIdx) opt.selected = true;
+                if (idx === resolved.idx) opt.selected = true;
                 sel.appendChild(opt);
             });
+
+            if (hint) {
+                if (ukCount >= 2) {
+                    hint.textContent = `Ogni tutor salva la propria voce (${ukCount} voci UK rilevate su questo dispositivo).`;
+                } else {
+                    hint.textContent = "Il dispositivo espone 1 sola voce UK: Arthur usa un tono più grave (puoi aggiungerne altre in Android → Sintesi vocale).";
+                }
+            }
         }
 
         function speakText(text, customRate = null) {
@@ -755,9 +810,11 @@
             utter.lang = "en-GB";
             utter.rate = customRate !== null ? customRate : (parseFloat(document.getElementById("rateSelect").value) || 1.0);
 
+            const store = loadStore();
             const vName = document.getElementById("voiceSelect").value;
-            const vObj = availableVoices.find(v => v.name === vName) || availableVoices.find(v => v.lang.replace("_", "-").toLowerCase() === "en-gb");
+            const vObj = availableVoices.find(v => v.name === vName) || resolveTutorVoice(state.tutor, store).voice;
             if (vObj) utter.voice = vObj;
+            utter.pitch = getPitchForTutor(state.tutor, vObj, store);
 
             utter.onstart = () => { state.isSpeaking = true; setAvatarState("speaking"); startLipSync(); };
             utter.onend = () => { state.isSpeaking = false; stopLipSync(); if (!state.isListening && !state.isThinking) setAvatarState("idle"); };
@@ -2314,7 +2371,13 @@ ${tr}`;
             const key = document.getElementById("apiKeyInput").value.trim();
             localStorage.setItem(API_KEY_STORAGE, key);
             const store = loadStore();
-            store.voiceName = document.getElementById("voiceSelect").value || "";
+            const selectedVoiceName = document.getElementById("voiceSelect").value || "";
+            if (state.tutor === "arthur") {
+                store.voiceNameArthur = selectedVoiceName;
+            } else {
+                store.voiceNameEloise = selectedVoiceName;
+            }
+            store.voiceName = "";
             store.voiceRate = document.getElementById("rateSelect").value || "1.0";
             const modelSel = document.getElementById("modelSelect");
             if (modelSel && VALID_MODELS.includes(modelSel.value)) {
@@ -2344,7 +2407,8 @@ ${tr}`;
         }
 
         function testSelectedVoice() {
-            speakText("Hello! This is your British English tutor voice.", null);
+            const name = TUTORS[state.tutor].name;
+            speakText(`Hello! I'm ${name}, your British English tutor voice.`, null);
         }
 
         function exportBackupJSON() {
