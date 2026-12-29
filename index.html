@@ -899,7 +899,10 @@
                 else setAvatarState("idle");
             } catch (err) {
                 console.error(err);
-                showToast(`Errore API: ${err.message || "controlla la tua API Key in ⚙️"}`, "error");
+                const errMsg = `Errore API: ${err.message || "controlla la tua API Key in ⚙️"}`;
+                showToast(errMsg, "error");
+                state.messages.push({ role: "tutor", text: "⚠️ " + errMsg, translation: "" });
+                renderChat();
                 setAvatarState("idle");
             } finally {
                 state.isThinking = false;
@@ -911,18 +914,35 @@
             return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
         }
 
-        async function fetchWithBackoff(url, payload, apiKey, retries = 3) {
+        async function fetchWithTimeout(url, options, timeoutMs = 30000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } catch (e) {
+                if (e.name === "AbortError") {
+                    const err = new Error("Timeout (30s): il server non ha risposto in tempo.");
+                    err.noRetry = true;
+                    throw err;
+                }
+                throw e;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchWithBackoff(url, payload, apiKey, retries = 1) {
             let delay = 1000;
             for (let i = 0; i <= retries; i++) {
                 try {
-                    const res = await fetch(url, {
+                    const res = await fetchWithTimeout(url, {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
                             "x-goog-api-key": (apiKey || "").trim()
                         },
                         body: JSON.stringify(payload)
-                    });
+                    }, 30000);
                     if (!res.ok) {
                         let detail = "";
                         try {
@@ -930,9 +950,10 @@
                             detail = errJson?.error?.message || "";
                         } catch (_) {}
                         if (res.status === 429 || res.status >= 500) {
-                            throw new Error(`Retry (${res.status}${detail ? ": " + detail : ""})`);
+                            throw new Error(`HTTP ${res.status}${detail ? " - " + detail : ""}`);
                         }
                         const err = new Error(`HTTP ${res.status}${detail ? " - " + detail : ""}`);
+                        err.status = res.status;
                         err.noRetry = true;
                         throw err;
                     }
@@ -945,87 +966,60 @@
             }
         }
 
-        async function callGeminiTurn(userText, mode, apiKey) {
-            const t = TUTORS[state.tutor];
-            const hist = state.messages.slice(-6).map(m => `${m.role === "user" ? "Studente" : t.name}: ${m.text}`).join("\n");
+        function extractJsonFromText(raw) {
+            const cleaned = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+            try { return JSON.parse(cleaned); } catch (_) {}
+            const start = cleaned.indexOf("{");
+            const end = cleaned.lastIndexOf("}");
+            if (start !== -1 && end > start) {
+                return JSON.parse(cleaned.slice(start, end + 1));
+            }
+            throw new Error("Risposta non in formato JSON valido.");
+        }
 
-            const sysPrompt = `Sei ${t.name}, tutor madrelingua di Inglese Britannico (en-GB).
-Percorso QCER: ${state.level} (da Cambridge B1 Preliminary fino a C1 Advanced). Scenario: ${state.scenario}.
-Input studente: ${mode === "spoken" ? "PARLATO" : "SCRITTO"}.
-Usa ortografia e lessico rigorosamente britannici (colour, realise, flat, lovely, cheers, brilliant).
-Restituisci JSON valido con:
-- reply: risposta naturale UK + domanda per continuare.
-- reply_translation: traduzione italiana.
-- turn_accuracy: punteggio 0-100.
-- corrections: array di errori grammaticali/sintattici (spiegati in ITALIANO; vuoto se perfetta).
-- spoken_uk: versione naturale parlata UK.
-- written_uk: versione formale/scritta UK.
-- structure_reflection: breve riflessione in ITALIANO sulla costruzione della frase (parlato vs scritto).
-- pronunciation_notes: 1-2 parole chiave con IPA UK e consiglio fonetico in ITALIANO.
-- vocab_upgrades: 1-2 espressioni B2/C1 UK con IPA, traduzione italiana ed esempio.`;
-
-            const payload = {
-                contents: [{ role: "user", parts: [{ text: `Cronologia:\n${hist}\n\nFrase studente:\n"${userText}"` }] }],
-                systemInstruction: { parts: [{ text: sysPrompt }] },
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            reply: { type: "STRING" },
-                            reply_translation: { type: "STRING" },
-                            turn_accuracy: { type: "INTEGER" },
-                            corrections: {
-                                type: "ARRAY",
-                                items: {
-                                    type: "OBJECT",
-                                    properties: {
-                                        original: { type: "STRING" },
-                                        corrected: { type: "STRING" },
-                                        category: { type: "STRING" },
-                                        explanation: { type: "STRING" }
-                                    },
-                                    required: ["original", "corrected", "category", "explanation"]
-                                }
-                            },
-                            spoken_uk: { type: "STRING" },
-                            written_uk: { type: "STRING" },
-                            structure_reflection: { type: "STRING" },
-                            pronunciation_notes: {
-                                type: "ARRAY",
-                                items: {
-                                    type: "OBJECT",
-                                    properties: {
-                                        word: { type: "STRING" },
-                                        ipa: { type: "STRING" },
-                                        tip_it: { type: "STRING" }
-                                    },
-                                    required: ["word", "ipa", "tip_it"]
-                                }
-                            },
-                            vocab_upgrades: {
-                                type: "ARRAY",
-                                items: {
-                                    type: "OBJECT",
-                                    properties: {
-                                        term: { type: "STRING" },
-                                        ipa: { type: "STRING" },
-                                        meaning_it: { type: "STRING" },
-                                        level: { type: "STRING" },
-                                        example: { type: "STRING" }
-                                    },
-                                    required: ["term", "ipa", "meaning_it", "level", "example"]
-                                }
-                            }
-                        },
-                        required: ["reply", "reply_translation", "turn_accuracy", "corrections", "spoken_uk", "written_uk", "structure_reflection", "pronunciation_notes", "vocab_upgrades"]
+        async function callInteractionsFallback(promptText, apiKey) {
+            const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
+            const data = await fetchWithBackoff(url, {
+                model: GEMINI_MODEL,
+                input: promptText
+            }, apiKey, 1);
+            let txt = "";
+            if (Array.isArray(data.outputs)) {
+                for (const out of data.outputs) {
+                    if (out && typeof out.text === "string") txt += out.text;
+                    else if (out && out.content && Array.isArray(out.content.parts)) {
+                        txt += out.content.parts.map(p => p.text || "").join("");
                     }
                 }
-            };
+            }
+            if (!txt && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+                txt = data.candidates[0].content.parts[0].text;
+            }
+            if (!txt) throw new Error("Risposta vuota da /v1beta/interactions");
+            return extractJsonFromText(txt);
+        }
 
-            const url = getGeminiEndpoint();
-            const data = await fetchWithBackoff(url, payload, apiKey);
-            return JSON.parse(data.candidates[0].content.parts[0].text);
+        async function callGeminiTurn(userText, mode, apiKey) {
+            const t = TUTORS[state.tutor];
+            const hist = state.messages.slice(-4).map(m => `${m.role === "user" ? "S" : t.name}: ${m.text}`).join("\n");
+
+            const fullPrompt = `Sei ${t.name}, tutor UK (en-GB). Livello: ${state.level}. Scenario: ${state.scenario}. Input: ${mode === "spoken" ? "PARLATO" : "SCRITTO"}.
+Sii MOLTO CONCISO per rispondere velocemente. Restituisci SOLO JSON valido (nessun testo fuori dal JSON) con:
+- reply: risposta UK breve (max 2 frasi) + domanda.
+- reply_translation: traduzione italiana breve.
+- turn_accuracy: intero 0-100.
+- corrections: array di {original, corrected, category, explanation} (in italiano, breve; [] se perfetta).
+- spoken_uk: versione parlata UK breve.
+- written_uk: versione formale UK breve.
+- structure_reflection: 1 frase breve in italiano.
+- pronunciation_notes: max 1 oggetto {word, ipa, tip_it}.
+- vocab_upgrades: max 1 oggetto {term, ipa, meaning_it, level, example}.
+
+Chat:
+${hist}
+Studente: "${userText}"`;
+
+            return await callInteractionsFallback(fullPrompt, apiKey);
         }
 
         // ============================================================
@@ -1325,26 +1319,16 @@ Restituisci JSON valido con:
                 : 85;
 
             try {
-                const tr = state.messages.map(m => `${m.role === "user" ? "Studente" : "Tutor"}: ${m.text}`).join("\n");
-                const payload = {
-                    contents: [{ role: "user", parts: [{ text: `Trascrizione (${state.level}, ${state.scenario}):\n${tr}\nGenera riepilogo in italiano.` }] }],
-                    systemInstruction: { parts: [{ text: "Crea un riepilogo didattico in ITALIANO chiaro e motivante per progredire da B1 a C1." }] },
-                    generationConfig: {
-                        responseMimeType: "application/json",
-                        responseSchema: {
-                            type: "OBJECT",
-                            properties: {
-                                overall_feedback: { type: "STRING" },
-                                sentence_rules: { type: "ARRAY", items: { type: "STRING" } },
-                                next_level_tip: { type: "STRING" }
-                            },
-                            required: ["overall_feedback", "sentence_rules", "next_level_tip"]
-                        }
-                    }
-                };
-                const url = getGeminiEndpoint();
-                const res = await fetchWithBackoff(url, payload, apiKey);
-                const sum = JSON.parse(res.candidates[0].content.parts[0].text);
+                const tr = state.messages.slice(-12).map(m => `${m.role === "user" ? "Studente" : "Tutor"}: ${m.text}`).join("\n");
+                const sumPrompt = `Crea un riepilogo didattico conciso in ITALIANO per progredire da B1 a C1 (${state.level}, ${state.scenario}).
+Restituisci SOLO JSON valido con le chiavi:
+- overall_feedback: stringa (max 2 frasi)
+- sentence_rules: array di max 3 brevi regole pratiche
+- next_level_tip: stringa (1 consiglio breve)
+
+Trascrizione:
+${tr}`;
+                const sum = await callInteractionsFallback(sumPrompt, apiKey);
 
                 const store = loadStore();
                 store.lastSummary = { ...sum, accuracy: avgAcc };
