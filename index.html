@@ -418,11 +418,11 @@
                 <div>
                     <label for="modelSelect" class="block font-bold text-slate-300 mb-1">Modello AI (Velocità risposta)</label>
                     <select id="modelSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
-                        <option value="gemini-4-hydrogen" selected>⚖️ gemini-4-hydrogen (Predefinito)</option>
+                        <option value="gemini-3.5-flash-lite" selected>🚀 gemini-3.5-flash-lite (Predefinito • Ultra-rapido)</option>
                         <option value="gemini-helium">⚡ gemini-helium (Veloce)</option>
-                        <option value="gemini-3.5-flash-lite">🚀 gemini-3.5-flash-lite (Ultra-rapido)</option>
+                        <option value="gemini-4-hydrogen">⚖️ gemini-4-hydrogen (Approfondito)</option>
                     </select>
-                    <p class="text-[11px] text-slate-400 mt-1">Se hydrogen supera 8s o dà 503, passa automaticamente a helium.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">In caso di 503/429/timeout prova in automatico tutti e 3 i modelli in sequenza.</p>
                 </div>
 
                 <!-- Microfono & Trascrizione -->
@@ -514,10 +514,10 @@
     <script>
         const STORAGE_KEY = "brittutor_android_v1";
         const API_KEY_STORAGE = "brittutor_gemini_api_key";
-        const GEMINI_MODEL = "gemini-4-hydrogen";
+        const GEMINI_MODEL = "gemini-3.5-flash-lite";
         const GEMINI_FALLBACK_MODEL = "gemini-helium";
         const GEMINI_TRANSCRIBE_MODEL = "gemini-3.5-transcribe";
-        const VALID_MODELS = ["gemini-4-hydrogen", "gemini-helium", "gemini-3.5-flash-lite"];
+        const VALID_MODELS = ["gemini-3.5-flash-lite", "gemini-helium", "gemini-4-hydrogen"];
         const VALID_MIC_ENGINES = ["ai", "browser"];
         const VALID_MIC_LANGS = ["en-GB", "en-US"];
 
@@ -605,6 +605,7 @@
                         voiceNameArthur: typeof d.voiceNameArthur === "string" ? d.voiceNameArthur : "",
                         voiceRate: typeof d.voiceRate === "string" ? d.voiceRate : "1.0",
                         aiModel: VALID_MODELS.includes(d.aiModel) ? d.aiModel : GEMINI_MODEL,
+                        aiModelMigratedFlashLite: !!d.aiModelMigratedFlashLite,
                         micEngine: VALID_MIC_ENGINES.includes(d.micEngine) ? d.micEngine : "ai",
                         micLang: VALID_MIC_LANGS.includes(d.micLang) ? d.micLang : "en-GB",
                         micAutoSend: typeof d.micAutoSend === "boolean" ? d.micAutoSend : false,
@@ -615,7 +616,7 @@
                     };
                 }
             } catch (e) {}
-            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", voiceRate: "1.0", aiModel: GEMINI_MODEL, micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
+            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", voiceRate: "1.0", aiModel: GEMINI_MODEL, aiModelMigratedFlashLite: true, micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
         }
 
         function saveStore(data) {
@@ -630,6 +631,11 @@
             const store = loadStore();
             state.tutor = store.tutor;
             state.level = store.level;
+            if (!store.aiModelMigratedFlashLite) {
+                store.aiModel = GEMINI_MODEL;
+                store.aiModelMigratedFlashLite = true;
+                saveStore(store);
+            }
             state.aiModel = VALID_MODELS.includes(store.aiModel) ? store.aiModel : GEMINI_MODEL;
             state.micEngine = VALID_MIC_ENGINES.includes(store.micEngine) ? store.micEngine : "ai";
             state.micLang = VALID_MIC_LANGS.includes(store.micLang) ? store.micLang : "en-GB";
@@ -1003,22 +1009,42 @@
                     ],
                     store: false
                 };
-                if (model === GEMINI_FALLBACK_MODEL) {
+                if (model !== GEMINI_TRANSCRIBE_MODEL) {
                     p.generation_config = { thinking_level: "minimal" };
                 }
                 return p;
             };
 
-            let data;
-            try {
-                data = await fetchWithBackoff(url, buildPayload(GEMINI_TRANSCRIBE_MODEL), apiKey, 0, 15000);
-            } catch (err) {
-                if (err && (err.status === 404 || err.status === 429 || err.status === 503 || err.isTimeout)) {
-                    showToast("Passo alla trascrizione rapida di backup...", "info");
-                    data = await fetchWithBackoff(url, buildPayload(GEMINI_FALLBACK_MODEL), apiKey, 1, 30000);
-                } else {
-                    throw err;
+            const chain = [GEMINI_TRANSCRIBE_MODEL, "gemini-3.5-flash-lite", GEMINI_FALLBACK_MODEL];
+            let data = null;
+            let lastErr = null;
+            const tried = [];
+
+            for (let i = 0; i < chain.length; i++) {
+                const model = chain[i];
+                const isLast = i === chain.length - 1;
+                const timeoutMs = i === 0 ? 15000 : (isLast ? 30000 : 15000);
+                tried.push(model);
+                try {
+                    if (i > 0) {
+                        const reason = lastErr?.isTimeout ? "lento" : (lastErr?.status || "errore");
+                        showToast(`${chain[i - 1]} (${reason}), passo a ${model}...`, "info");
+                    }
+                    data = await fetchWithBackoff(url, buildPayload(model), apiKey, isLast ? 1 : 0, timeoutMs);
+                    lastErr = null;
+                    break;
+                } catch (err) {
+                    lastErr = err;
+                    const retryable = err && (err.status === 404 || err.status === 429 || err.status >= 500 || err.isTimeout);
+                    if (!retryable || isLast) break;
                 }
+            }
+
+            if (lastErr) {
+                const msg = lastErr.message || "errore di rete";
+                const wrapped = new Error(`${msg} [provati: ${tried.join(" → ")}]`);
+                wrapped.status = lastErr.status;
+                throw wrapped;
             }
 
             const txt = cleanTranscriptText(extractTextFromInteraction(data));
@@ -1485,47 +1511,62 @@
         }
 
         function getThinkingLevelForModel(model) {
-            return model === GEMINI_MODEL ? "low" : "minimal";
+            return model === "gemini-4-hydrogen" ? "low" : "minimal";
+        }
+
+        function buildModelChain(primaryModel) {
+            if (primaryModel === "gemini-3.5-flash-lite") {
+                return ["gemini-3.5-flash-lite", "gemini-helium", "gemini-4-hydrogen"];
+            }
+            if (primaryModel === "gemini-helium") {
+                return ["gemini-helium", "gemini-3.5-flash-lite", "gemini-4-hydrogen"];
+            }
+            return ["gemini-4-hydrogen", "gemini-helium", "gemini-3.5-flash-lite"];
         }
 
         async function callInteractionsFallback(promptText, apiKey) {
             const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
             const primaryModel = VALID_MODELS.includes(state.aiModel) ? state.aiModel : GEMINI_MODEL;
-            const fallbackModel = primaryModel === GEMINI_MODEL
-                ? GEMINI_FALLBACK_MODEL
-                : (primaryModel === "gemini-helium" ? "gemini-3.5-flash-lite" : GEMINI_FALLBACK_MODEL);
-            const primaryTimeout = primaryModel === GEMINI_MODEL ? 8000 : 30000;
+            const chain = buildModelChain(primaryModel);
+            let data = null;
+            let lastErr = null;
+            const tried = [];
 
-            let data;
-            try {
-                data = await fetchWithBackoff(url, {
-                    model: primaryModel,
-                    input: promptText,
-                    store: false,
-                    generation_config: { thinking_level: getThinkingLevelForModel(primaryModel) }
-                }, apiKey, 0, primaryTimeout);
-            } catch (err) {
-                if (err && (err.status === 503 || err.status === 429 || err.isTimeout)) {
-                    const reason = err.isTimeout ? "lento" : err.status;
-                    showToast(`${primaryModel} (${reason}), passo a ${fallbackModel}...`, "info");
+            for (let i = 0; i < chain.length; i++) {
+                const model = chain[i];
+                const isLast = i === chain.length - 1;
+                const timeoutMs = model === "gemini-4-hydrogen" && i === 0 ? 8000 : (isLast ? 30000 : 15000);
+                tried.push(model);
+                try {
+                    if (i > 0) {
+                        const reason = lastErr?.isTimeout ? "lento" : (lastErr?.status || "errore");
+                        showToast(`${chain[i - 1]} (${reason}), passo a ${model}...`, "info");
+                    }
                     data = await fetchWithBackoff(url, {
-                        model: fallbackModel,
+                        model,
                         input: promptText,
                         store: false,
-                        generation_config: { thinking_level: getThinkingLevelForModel(fallbackModel) }
-                    }, apiKey, 1, 30000);
-                } else if (err && !err.noRetry) {
-                    await new Promise(r => setTimeout(r, 800));
-                    data = await fetchWithBackoff(url, {
-                        model: primaryModel,
-                        input: promptText,
-                        store: false,
-                        generation_config: { thinking_level: getThinkingLevelForModel(primaryModel) }
-                    }, apiKey, 0, 30000);
-                } else {
-                    throw err;
+                        generation_config: { thinking_level: getThinkingLevelForModel(model) }
+                    }, apiKey, isLast ? 1 : 0, timeoutMs);
+                    lastErr = null;
+                    break;
+                } catch (err) {
+                    lastErr = err;
+                    const retryable = err && (err.status === 429 || err.status >= 500 || err.isTimeout || !err.noRetry);
+                    if (!retryable || isLast) break;
                 }
             }
+
+            if (lastErr) {
+                const baseMsg = lastErr.message || "errore di rete";
+                const extra = lastErr.status === 503
+                    ? " — Picco temporaneo sui server Google: riprova tra qualche secondo."
+                    : "";
+                const wrapped = new Error(`${baseMsg} [provati: ${tried.join(" → ")}]${extra}`);
+                wrapped.status = lastErr.status;
+                throw wrapped;
+            }
+
             const txt = extractTextFromInteraction(data);
             if (!txt) {
                 const keys = data && typeof data === "object" ? Object.keys(data).join(", ") : typeof data;
