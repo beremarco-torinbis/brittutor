@@ -480,6 +480,7 @@
         const STORAGE_KEY = "brittutor_android_v1";
         const API_KEY_STORAGE = "brittutor_gemini_api_key";
         const GEMINI_MODEL = "gemini-4-hydrogen";
+        const GEMINI_FALLBACK_MODEL = "gemini-helium";
 
         const CEFR_LEVELS = ["B1", "B1+", "B2", "B2+", "C1"];
         const XP_THRESHOLDS = { "B1": 0, "B1+": 120, "B2": 280, "B2+": 480, "C1": 720 };
@@ -968,12 +969,11 @@
                             const errJson = await res.json();
                             detail = errJson?.error?.message || "";
                         } catch (_) {}
-                        if (res.status === 429 || res.status >= 500) {
-                            throw new Error(`HTTP ${res.status}${detail ? " - " + detail : ""}`);
-                        }
                         const err = new Error(`HTTP ${res.status}${detail ? " - " + detail : ""}`);
                         err.status = res.status;
-                        err.noRetry = true;
+                        if (res.status !== 429 && res.status < 500) {
+                            err.noRetry = true;
+                        }
                         throw err;
                     }
                     return await res.json();
@@ -1050,10 +1050,29 @@
 
         async function callInteractionsFallback(promptText, apiKey) {
             const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
-            const data = await fetchWithBackoff(url, {
-                model: GEMINI_MODEL,
-                input: promptText
-            }, apiKey, 1);
+            let data;
+            try {
+                data = await fetchWithBackoff(url, {
+                    model: GEMINI_MODEL,
+                    input: promptText
+                }, apiKey, 0);
+            } catch (err) {
+                if (err && (err.status === 503 || err.status === 429)) {
+                    showToast(`${GEMINI_MODEL} occupato (${err.status}), passo a ${GEMINI_FALLBACK_MODEL}...`, "info");
+                    data = await fetchWithBackoff(url, {
+                        model: GEMINI_FALLBACK_MODEL,
+                        input: promptText
+                    }, apiKey, 1);
+                } else if (err && !err.noRetry) {
+                    await new Promise(r => setTimeout(r, 1000));
+                    data = await fetchWithBackoff(url, {
+                        model: GEMINI_MODEL,
+                        input: promptText
+                    }, apiKey, 0);
+                } else {
+                    throw err;
+                }
+            }
             const txt = extractTextFromInteraction(data);
             if (!txt) {
                 const keys = data && typeof data === "object" ? Object.keys(data).join(", ") : typeof data;
