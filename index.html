@@ -943,6 +943,7 @@
                 if (e.name === "AbortError") {
                     const err = new Error("Timeout (30s): il server non ha risposto in tempo.");
                     err.noRetry = true;
+                    err.isTimeout = true;
                     throw err;
                 }
                 throw e;
@@ -1054,20 +1055,24 @@
             try {
                 data = await fetchWithBackoff(url, {
                     model: GEMINI_MODEL,
-                    input: promptText
+                    input: promptText,
+                    generation_config: { thinking_level: "low" }
                 }, apiKey, 0);
             } catch (err) {
-                if (err && (err.status === 503 || err.status === 429)) {
-                    showToast(`${GEMINI_MODEL} occupato (${err.status}), passo a ${GEMINI_FALLBACK_MODEL}...`, "info");
+                if (err && (err.status === 503 || err.status === 429 || err.isTimeout)) {
+                    const reason = err.isTimeout ? "timeout" : err.status;
+                    showToast(`${GEMINI_MODEL} lento/occupato (${reason}), passo a ${GEMINI_FALLBACK_MODEL}...`, "info");
                     data = await fetchWithBackoff(url, {
                         model: GEMINI_FALLBACK_MODEL,
-                        input: promptText
+                        input: promptText,
+                        generation_config: { thinking_level: "minimal" }
                     }, apiKey, 1);
                 } else if (err && !err.noRetry) {
                     await new Promise(r => setTimeout(r, 1000));
                     data = await fetchWithBackoff(url, {
                         model: GEMINI_MODEL,
-                        input: promptText
+                        input: promptText,
+                        generation_config: { thinking_level: "low" }
                     }, apiKey, 0);
                 } else {
                     throw err;
