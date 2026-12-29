@@ -397,28 +397,19 @@
                     <p class="text-[11px] text-slate-400 mt-1">Salvata solo in locale sul tuo telefono (`localStorage`).</p>
                 </div>
 
-                <!-- Voce en-GB -->
+                <!-- Voce en-GB (Automatica e armonizzata) -->
                 <div class="space-y-2">
                     <div>
-                        <label for="ttsEngineSelect" class="block font-bold text-slate-300 mb-1">Motore Voce Tutor (Accento British reale)</label>
+                        <label for="ttsEngineSelect" class="block font-bold text-slate-300 mb-1">Motore Voce Tutor</label>
                         <select id="ttsEngineSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
-                            <option value="ai" selected>✨ Voce AI Studio (gemini-3.8-flash-tts • RP Britannico)</option>
-                            <option value="browser">🌐 Voce Browser (Offline / usa sintesi Android)</option>
+                            <option value="ai" selected>✨ Voce AI Studio (Automatica • RP Britannico)</option>
+                            <option value="browser">🌐 Voce Browser (Solo Offline / dispositivo)</option>
                         </select>
-                        <p class="text-[11px] text-slate-400 mt-1">Usa voci umane con accento BBC London marcato (con riserva automatica flash-lite).</p>
                     </div>
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label id="aiVoiceSelectLabel" for="aiVoiceSelect" class="block font-bold text-slate-300">Timbro Voce AI (Arthur)</label>
-                            <button type="button" onclick="refreshUkVoicesFromApi()" class="text-[10px] font-bold text-rose-400 hover:text-rose-300">🔄 Aggiorna voci UK</button>
-                        </div>
-                        <select id="aiVoiceSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none"></select>
-                        <p id="ttsStatusBadge" class="text-[11px] text-emerald-400 mt-1">Catalogo voci britanniche native pronto al primo ascolto.</p>
-                    </div>
-                    <div>
-                        <label id="voiceSelectLabel" for="voiceSelect" class="block font-bold text-slate-300 mb-1">Voce Browser di riserva (en-GB)</label>
-                        <select id="voiceSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none"></select>
-                        <p id="voiceHintText" class="text-[11px] text-slate-400 mt-1">Usata solo se Voce AI non è disponibile o scegli Browser.</p>
+                    <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
+                        <p class="text-[11px] font-bold text-slate-200">🎭 Voci britanniche armonizzate automaticamente</p>
+                        <p id="autoVoicePairSummary" class="text-[11px] text-slate-400">Eloise &amp; Arthur usano in automatico una coppia armoniosa di voci attoriali inglesi (London RP).</p>
+                        <p id="ttsStatusBadge" class="text-[11px] text-emerald-400 mt-1">Voci britanniche native pronte al primo ascolto.</p>
                     </div>
                 </div>
 
@@ -552,10 +543,10 @@
                 label: "Eloise • UK Tutor",
                 ttsVoice: "Zephyr",
                 ttsVoiceOptions: [
-                    { value: "Zephyr", label: "Zephyr — Calda, morbida e naturale (Fallback)" },
-                    { value: "Kore", label: "Kore — Nitida ed elegante (Fallback)" }
+                    { value: "Zephyr", label: "Zephyr" },
+                    { value: "Kore", label: "Kore" }
                 ],
-                ttsStyle: "Acclaimed British stage and film actress from London delivering warm, intimate, effortlessly natural dialogue. Rich, velvety, luminous mezzo-soprano voice with impeccable classic British Received Pronunciation (BBC Radio 4 / West End / Oxford) accent, crisp non-rhotic consonants, precise un-flapped 't' articulation, rounded long British vowels, graceful melodic intonation, subtle smile and warmth, and natural breath and micro-pauses—never shrill, never flat, never robotic, never American.",
+                ttsStyle: "Acclaimed British stage and film actress from London recording intimate, harmonious studio dialogue. Warm, velvety, luminous mezzo-soprano voice with impeccable classic Received Pronunciation (BBC Radio 4 / West End / Oxford) British accent, crisp non-rhotic consonants, precise un-flapped 't' articulation, rounded long British vowels, calm poised pace, graceful melodic intonation, subtle smile, and natural breath—never shrill, never flat, never robotic, never American.",
                 prefs: ["google uk english female", "en-gb-x-gba", "en-gb-x-gbc", "en-gb-x-gbg", "en-gb-x-fis", "female", "sonia", "libby", "kate", "serena", "hazel", "martha", "emma", "amy", "charlotte", "gba", "gbc", "gbg"],
                 greeting: "Hello! Lovely to meet you. I'm Eloise, your British English tutor. Shall we start practising at B1 level and work our way up to C1? What's on your mind today?",
                 greetingIt: "Ciao! Piacere di conoscerti. Sono Eloise, la tua tutor di inglese britannico. Iniziamo dal livello B1 per arrivare fino al C1? Di cosa vuoi parlare oggi?"
@@ -563,13 +554,12 @@
             arthur: {
                 name: "Arthur",
                 label: "Arthur • UK Tutor",
-                ttsVoice: "Fenrir",
+                ttsVoice: "Charon",
                 ttsVoiceOptions: [
-                    { value: "Fenrir", label: "Fenrir — Profonda e maschile (Fallback)" },
-                    { value: "Charon", label: "Charon — Calda e baritonale (Fallback)" },
-                    { value: "Puck", label: "Puck — Maschile dinamica (Fallback)" }
+                    { value: "Charon", label: "Charon" },
+                    { value: "Fenrir", label: "Fenrir" }
                 ],
-                ttsStyle: "Seasoned British stage and film actor from London delivering warm, intimate, natural dialogue. Deep, velvety, resonant baritone male voice with unmistakable classic British Received Pronunciation (BBC / West End) accent, crisp non-rhotic consonants, rounded British vowels, subtle human warmth, and relaxed expressive phrasing—never robotic, never American, never flat.",
+                ttsStyle: "Acclaimed British stage and film actor from London recording intimate, harmonious studio dialogue. Warm, velvety, resonant baritone male voice with impeccable classic Received Pronunciation (BBC Radio 4 / West End / Oxford) British accent, crisp non-rhotic consonants, precise un-flapped 't' articulation, rounded long British vowels, calm poised pace, graceful melodic intonation, gentle warmth, and natural breath—never harsh, never flat, never robotic, never American.",
                 prefs: ["google uk english male", "en-gb-x-gbb", "en-gb-x-gbd", "en-gb-x-rjs", "male", "ryan", "daniel", "george", "arthur", "oliver", "alfie", "thomas", "brian", "edward", "gbb", "gbd", "rjs"],
                 greeting: "Good day! Pleasure to meet you. I'm Arthur, your British English tutor. Let's refine your grammar, sentence structure, and British pronunciation. What shall we discuss?",
                 greetingIt: "Buongiorno! Piacere di conoscerti. Sono Arthur, il tuo tutor di inglese britannico. Perfezioniamo grammatica, costruzione della frase e pronuncia UK. Di cosa parliamo?"
@@ -693,13 +683,18 @@
                 store.aiModelMigratedFlashLite = true;
                 storeChanged = true;
             }
-            if (!store.eloiseActressMigrated && store.ukAiVoices.length > 0) {
-                const femaleTop = getCatalogVoicesForTutor("eloise", store)[0];
-                if (femaleTop) store.aiVoiceEloise = femaleTop.value;
-                store.eloiseActressMigrated = true;
-                storeChanged = true;
-            } else if (!store.eloiseActressMigrated && (!store.aiVoiceEloise || store.aiVoiceEloise === "Kore")) {
+            if (store.ukAiVoices.length > 0) {
+                const pair = pickHarmoniousVoicePair(store);
+                if (store.aiVoiceEloise !== pair.eloise.value || store.aiVoiceArthur !== pair.arthur.value || !store.eloiseActressMigrated) {
+                    store.aiVoiceEloise = pair.eloise.value;
+                    store.aiVoiceArthur = pair.arthur.value;
+                    store.eloiseActressMigrated = true;
+                    storeChanged = true;
+                }
+            } else if (!store.eloiseActressMigrated) {
                 store.aiVoiceEloise = TUTORS.eloise.ttsVoice;
+                store.aiVoiceArthur = TUTORS.arthur.ttsVoice;
+                store.eloiseActressMigrated = true;
                 storeChanged = true;
             }
             if (storeChanged) saveStore(store);
@@ -728,6 +723,10 @@
             selectTutor(state.tutor, false);
             updateXpUI();
             startNewSession(false);
+            const bootKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+            if (bootKey && (!store.ukAiVoicesFetched || store.ukAiVoices.length === 0)) {
+                fetchBritishAiVoices(bootKey, false);
+            }
         });
 
         // ============================================================
@@ -890,17 +889,54 @@
         function getCatalogVoicesForTutor(tutorId, store) {
             const targetGender = tutorId === "arthur" ? "male" : "female";
             const raw = Array.isArray(store.ukAiVoices) ? store.ukAiVoices : [];
-            const matching = raw
+            return raw
                 .filter(v => v && (v.id || v.name))
                 .map(v => ({
                     value: String(v.id || v.name),
-                    label: `🇬🇧 ${v.display_name || v.id}${v.pitch ? " • " + v.pitch : ""}${v.persona ? " • " + v.persona : ""}`,
+                    label: String(v.display_name || v.id || v.name),
+                    accent: String(v.accent || "").toLowerCase(),
+                    context: String(v.context || "").toLowerCase(),
+                    persona: String(v.persona || "").toLowerCase(),
+                    pitch: String(v.pitch || "").toLowerCase(),
                     score: scoreBritishActorVoice(v, targetGender),
                     gender: String(v.gender || "").toLowerCase()
                 }))
                 .filter(v => v.score > 0)
                 .sort((a, b) => b.score - a.score);
-            return matching;
+        }
+
+        function pickHarmoniousVoicePair(store) {
+            const females = getCatalogVoicesForTutor("eloise", store);
+            const males = getCatalogVoicesForTutor("arthur", store);
+            if (females.length === 0 || males.length === 0) {
+                return {
+                    eloise: females[0] || { value: TUTORS.eloise.ttsVoice, label: TUTORS.eloise.ttsVoice, isNative: false },
+                    arthur: males[0] || { value: TUTORS.arthur.ttsVoice, label: TUTORS.arthur.ttsVoice, isNative: false },
+                    isNativePair: females.length > 0 && males.length > 0
+                };
+            }
+            let best = null;
+            const fPool = females.slice(0, 8);
+            const mPool = males.slice(0, 8);
+            for (const f of fPool) {
+                for (const m of mPool) {
+                    if (f.value === m.value) continue;
+                    let total = f.score + m.score;
+                    // Bonus di armonia timbrica e stilistica tra le due voci (stesso accento / contesto / coppia complementare)
+                    if (f.accent && m.accent && f.accent === m.accent) total += 5;
+                    if (f.context && m.context && f.context === m.context) total += 3;
+                    if (f.persona && m.persona && f.persona === m.persona) total += 2;
+                    if (f.pitch === "medium" && m.pitch === "low") total += 4;
+                    if (!best || total > best.total) {
+                        best = { eloise: { ...f, isNative: true }, arthur: { ...m, isNative: true }, total, isNativePair: true };
+                    }
+                }
+            }
+            return best || {
+                eloise: { ...females[0], isNative: true },
+                arthur: { ...males[0], isNative: true },
+                isNativePair: true
+            };
         }
 
         async function fetchBritishAiVoices(apiKey, force = false) {
@@ -941,22 +977,17 @@
                     updated.ukAiVoices = compact;
                     updated.ukAiVoicesFetched = true;
 
-                    // Se non c'è una voce nativa UK già selezionata, imposta automaticamente la migliore voce attoriale britannica
-                    const maleTop = getCatalogVoicesForTutor("arthur", updated)[0];
-                    const femaleTop = getCatalogVoicesForTutor("eloise", updated)[0];
-                    if (maleTop && (!updated.aiVoiceArthur || ["Fenrir", "Charon", "Puck"].includes(updated.aiVoiceArthur))) {
-                        updated.aiVoiceArthur = maleTop.value;
-                    }
-                    if (femaleTop && (!updated.aiVoiceEloise || !updated.eloiseActressMigrated || ["Kore", "Zephyr"].includes(updated.aiVoiceEloise))) {
-                        updated.aiVoiceEloise = femaleTop.value;
-                    }
-                    if (femaleTop) updated.eloiseActressMigrated = true;
+                    // Imposta automaticamente la migliore coppia armoniosa di attori britannici per Eloise e Arthur
+                    const pair = pickHarmoniousVoicePair(updated);
+                    updated.aiVoiceEloise = pair.eloise.value;
+                    updated.aiVoiceArthur = pair.arthur.value;
+                    updated.eloiseActressMigrated = true;
                     saveStore(updated);
 
                     if (compact.length > 0) {
-                        updateTtsStatusUI(`Trovate ${compact.length} voci britanniche native (en-GB).`, false);
+                        updateTtsStatusUI(`✅ Coppia UK armonizzata: Eloise (${pair.eloise.label}) & Arthur (${pair.arthur.label})`, false);
                     }
-                    populateAiVoiceOptions(state.tutor, updated);
+                    populateVoices();
                     return compact;
                 } catch (e) {
                     console.warn("Catalogo /v1beta/voices non disponibile:", e?.message || e);
@@ -969,56 +1000,20 @@
             return ukVoicesFetchPromise;
         }
 
-        async function refreshUkVoicesFromApi() {
-            const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
-            if (!apiKey) {
-                showToast("Inserisci prima la tua API Key.", "error");
-                return;
-            }
-            updateTtsStatusUI("Ricerca voci britanniche native in corso...", false);
-            const list = await fetchBritishAiVoices(apiKey, true);
-            if (list.length > 0) {
-                showToast(`Caricate ${list.length} voci UK native! Premi Prova Voce.`, "success");
-            } else {
-                updateTtsStatusUI("Catalogo voci UK non disponibile su questa chiave: uso voci studio base.", true);
-                showToast("Uso voci studio predefinite con accento en-GB.", "info");
-            }
-        }
-
-        function getVoiceOptionsForTutor(tutorId, store) {
-            const cfg = TUTORS[tutorId] || TUTORS.eloise;
-            const nativeUk = getCatalogVoicesForTutor(tutorId, store);
-            const combined = [...nativeUk];
-            for (const o of cfg.ttsVoiceOptions) {
-                if (!combined.some(x => x.value === o.value)) combined.push(o);
-            }
-            return combined;
-        }
-
         function getSelectedAiVoiceForTutor(tutorId, store) {
-            const cfg = TUTORS[tutorId] || TUTORS.eloise;
-            const options = getVoiceOptionsForTutor(tutorId, store);
-            const saved = tutorId === "arthur" ? store.aiVoiceArthur : store.aiVoiceEloise;
-            if (saved && options.some(o => o.value === saved)) return saved;
-            return options.length ? options[0].value : cfg.ttsVoice;
+            const pair = pickHarmoniousVoicePair(store);
+            return tutorId === "arthur" ? pair.arthur.value : pair.eloise.value;
         }
 
-        function populateAiVoiceOptions(tutorId, store) {
-            const sel = document.getElementById("aiVoiceSelect");
-            const lbl = document.getElementById("aiVoiceSelectLabel");
-            if (!sel) return;
-            const cfg = TUTORS[tutorId] || TUTORS.eloise;
-            const options = getVoiceOptionsForTutor(tutorId, store);
-            const nativeCount = getCatalogVoicesForTutor(tutorId, store).length;
-            if (lbl) {
-                lbl.textContent = nativeCount > 0
-                    ? `Timbro Voce AI per ${cfg.name} (${nativeCount} UK native)`
-                    : `Timbro Voce AI per ${cfg.name}`;
+        function populateAiVoiceOptions(_tutorId, store) {
+            const summary = document.getElementById("autoVoicePairSummary");
+            if (!summary) return;
+            const pair = pickHarmoniousVoicePair(store);
+            if (pair.isNativePair) {
+                summary.textContent = `Coppia UK attiva automaticamente: Eloise (${pair.eloise.label}) & Arthur (${pair.arthur.label}) — pronuncia London RP armoniosa.`;
+            } else {
+                summary.textContent = `Coppia studio armoniosa attiva automaticamente: Eloise (${pair.eloise.label}) & Arthur (${pair.arthur.label}) — pronuncia London RP.`;
             }
-            const current = getSelectedAiVoiceForTutor(tutorId, store);
-            sel.innerHTML = options.map(o =>
-                `<option value="${escapeHtml(o.value)}"${o.value === current ? " selected" : ""}>${escapeHtml(o.label)}</option>`
-            ).join("");
         }
 
         function extractAudioFromInteraction(data) {
@@ -1069,39 +1064,8 @@
         }
 
         function populateVoices() {
-            const sel = document.getElementById("voiceSelect");
-            const lbl = document.getElementById("voiceSelectLabel");
-            const hint = document.getElementById("voiceHintText");
-            const tName = TUTORS[state.tutor].name;
-            if (lbl) lbl.textContent = `Voce Browser di riserva per ${tName} (en-GB)`;
-
             const store = loadStore();
             populateAiVoiceOptions(state.tutor, store);
-            const resolved = resolveTutorVoice(state.tutor, store);
-            const { list, ukCount } = resolved;
-
-            sel.innerHTML = "";
-            if (list.length === 0) {
-                sel.innerHTML = `<option value="">Voce predefinita en-GB</option>`;
-                if (hint) hint.textContent = "Usata solo come riserva se la Voce AI non è disponibile.";
-                return;
-            }
-
-            list.forEach((v, idx) => {
-                const opt = document.createElement("option");
-                opt.value = v.name;
-                opt.textContent = `${v.lang.toLowerCase().includes("gb") ? "🇬🇧 " : ""}${v.name}`;
-                if (idx === resolved.idx) opt.selected = true;
-                sel.appendChild(opt);
-            });
-
-            if (hint) {
-                if (ukCount >= 2) {
-                    hint.textContent = `Riserva browser: ${ukCount} voci UK rilevate su questo dispositivo.`;
-                } else {
-                    hint.textContent = "Riserva browser: 1 sola voce UK rilevata (Arthur usa tono 0.90 più naturale).";
-                }
-            }
         }
 
         function speakWithBrowserTts(text, rate, reqId) {
@@ -1113,8 +1077,7 @@
             utter.rate = rate;
 
             const store = loadStore();
-            const vName = document.getElementById("voiceSelect").value;
-            const vObj = availableVoices.find(v => v.name === vName) || resolveTutorVoice(state.tutor, store).voice;
+            const vObj = resolveTutorVoice(state.tutor, store).voice;
             if (vObj) utter.voice = vObj;
             utter.pitch = getPitchForTutor(state.tutor, vObj, store);
 
@@ -2864,24 +2827,18 @@ ${tr}`;
             const key = document.getElementById("apiKeyInput").value.trim();
             localStorage.setItem(API_KEY_STORAGE, key);
             const store = loadStore();
-            const selectedVoiceName = document.getElementById("voiceSelect").value || "";
-            if (state.tutor === "arthur") {
-                store.voiceNameArthur = selectedVoiceName;
-            } else {
-                store.voiceNameEloise = selectedVoiceName;
-            }
             store.voiceName = "";
+            store.voiceNameEloise = "";
+            store.voiceNameArthur = "";
             store.voiceRate = document.getElementById("rateSelect").value || "1.0";
             const ttsEngSel = document.getElementById("ttsEngineSelect");
             if (ttsEngSel && VALID_TTS_ENGINES.includes(ttsEngSel.value)) {
                 store.ttsEngine = ttsEngSel.value;
                 state.ttsEngine = ttsEngSel.value;
             }
-            const aiVoiceSel = document.getElementById("aiVoiceSelect");
-            if (aiVoiceSel && aiVoiceSel.value) {
-                if (state.tutor === "arthur") store.aiVoiceArthur = aiVoiceSel.value;
-                else store.aiVoiceEloise = aiVoiceSel.value;
-            }
+            const pair = pickHarmoniousVoicePair(store);
+            store.aiVoiceEloise = pair.eloise.value;
+            store.aiVoiceArthur = pair.arthur.value;
             const modelSel = document.getElementById("modelSelect");
             if (modelSel && VALID_MODELS.includes(modelSel.value)) {
                 store.aiModel = modelSel.value;
@@ -2910,15 +2867,12 @@ ${tr}`;
         }
 
         function testSelectedVoice() {
-            const name = TUTORS[state.tutor].name;
             const ttsSel = document.getElementById("ttsEngineSelect");
-            const aiVoiceSel = document.getElementById("aiVoiceSelect");
             const previewEngine = ttsSel && VALID_TTS_ENGINES.includes(ttsSel.value) ? ttsSel.value : state.ttsEngine;
-            const previewAiVoice = aiVoiceSel && aiVoiceSel.value ? aiVoiceSel.value : "";
             const sample = state.tutor === "arthur"
                 ? `Good afternoon! I'm Arthur, your British English tutor from London. Shall we practise a spot of proper English today?`
                 : `Good afternoon! I'm Eloise, your British English tutor from London. It's an absolute pleasure to practise proper, effortless British pronunciation with you today — shall we begin?`;
-            speakText(sample, null, { engine: previewEngine, aiVoice: previewAiVoice });
+            speakText(sample, null, { engine: previewEngine });
         }
 
         function exportBackupJSON() {
