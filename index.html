@@ -412,6 +412,17 @@
                         <option value="1.15">1.15x — Fluida</option>
                     </select>
                 </div>
+
+                <!-- Modello AI (Velocità / Qualità) -->
+                <div>
+                    <label for="modelSelect" class="block font-bold text-slate-300 mb-1">Modello AI (Velocità risposta)</label>
+                    <select id="modelSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
+                        <option value="gemini-4-hydrogen" selected>⚖️ gemini-4-hydrogen (Predefinito)</option>
+                        <option value="gemini-helium">⚡ gemini-helium (Veloce)</option>
+                        <option value="gemini-3.5-flash-lite">🚀 gemini-3.5-flash-lite (Ultra-rapido)</option>
+                    </select>
+                    <p class="text-[11px] text-slate-400 mt-1">Se hydrogen supera 8s o dà 503, passa automaticamente a helium.</p>
+                </div>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
@@ -481,6 +492,7 @@
         const API_KEY_STORAGE = "brittutor_gemini_api_key";
         const GEMINI_MODEL = "gemini-4-hydrogen";
         const GEMINI_FALLBACK_MODEL = "gemini-helium";
+        const VALID_MODELS = ["gemini-4-hydrogen", "gemini-helium", "gemini-3.5-flash-lite"];
 
         const CEFR_LEVELS = ["B1", "B1+", "B2", "B2+", "C1"];
         const XP_THRESHOLDS = { "B1": 0, "B1+": 120, "B2": 280, "B2+": 480, "C1": 720 };
@@ -506,6 +518,7 @@
             tutor: "eloise",
             level: "B1",
             scenario: "Vita quotidiana (B1)",
+            aiModel: GEMINI_MODEL,
             autoAudio: true,
             audioUnlocked: false,
             isListening: false,
@@ -522,6 +535,7 @@
         let isCoachListening = false;
         let coachTarget = { text: "", ipa: "", tip: "" };
         let lipSyncTimer = null;
+        let thinkingTimer = null;
         let confirmCb = null;
 
         // ============================================================
@@ -552,6 +566,7 @@
                         tutor: d.tutor || "eloise",
                         voiceName: typeof d.voiceName === "string" ? d.voiceName : "",
                         voiceRate: typeof d.voiceRate === "string" ? d.voiceRate : "1.0",
+                        aiModel: VALID_MODELS.includes(d.aiModel) ? d.aiModel : GEMINI_MODEL,
                         lessons: Array.isArray(d.lessons) ? d.lessons : [],
                         phrases: Array.isArray(d.phrases) ? d.phrases : [],
                         vocab: Array.isArray(d.vocab) ? d.vocab : [],
@@ -559,7 +574,7 @@
                     };
                 }
             } catch (e) {}
-            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceRate: "1.0", lessons: [], phrases: [], vocab: [], lastSummary: null };
+            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceRate: "1.0", aiModel: GEMINI_MODEL, lessons: [], phrases: [], vocab: [], lastSummary: null };
         }
 
         function saveStore(data) {
@@ -574,10 +589,13 @@
             const store = loadStore();
             state.tutor = store.tutor;
             state.level = store.level;
+            state.aiModel = VALID_MODELS.includes(store.aiModel) ? store.aiModel : GEMINI_MODEL;
             document.getElementById("levelSelect").value = state.level;
             if (store.voiceRate) {
                 document.getElementById("rateSelect").value = store.voiceRate;
             }
+            const modelSel = document.getElementById("modelSelect");
+            if (modelSel) modelSel.value = state.aiModel;
 
             initVoices();
             initSpeechRecognition();
@@ -712,6 +730,7 @@
             const m2 = document.getElementById(`${p}MouthSpeak2`);
             const mThink = document.getElementById(`${p}MouthThink`);
 
+            if (thinkingTimer) { clearInterval(thinkingTimer); thinkingTimer = null; }
             [mIdle, m1, m2, mThink].forEach(el => el && el.classList.add("hidden"));
             wave.classList.add("hidden"); wave.classList.remove("flex");
 
@@ -722,7 +741,12 @@
                 mIdle.classList.remove("hidden");
             } else if (mode === "thinking") {
                 dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0";
+                let elapsed = 0;
                 txt.textContent = "Analisi frase in corso...";
+                thinkingTimer = setInterval(() => {
+                    elapsed += 1;
+                    txt.textContent = `Analisi frase in corso... (${elapsed}s)`;
+                }, 1000);
                 mThink.classList.remove("hidden");
             } else if (mode === "speaking") {
                 dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0";
@@ -962,7 +986,7 @@
             }
         }
 
-        async function fetchWithBackoff(url, payload, apiKey, retries = 1) {
+        async function fetchWithBackoff(url, payload, apiKey, retries = 1, timeoutMs = 30000) {
             let delay = 1000;
             for (let i = 0; i <= retries; i++) {
                 try {
@@ -973,7 +997,7 @@
                             "x-goog-api-key": (apiKey || "").trim()
                         },
                         body: JSON.stringify(payload)
-                    }, 30000);
+                    }, timeoutMs);
                     if (!res.ok) {
                         let detail = "";
                         try {
@@ -1059,31 +1083,44 @@
             return txt.trim();
         }
 
+        function getThinkingLevelForModel(model) {
+            return model === GEMINI_MODEL ? "low" : "minimal";
+        }
+
         async function callInteractionsFallback(promptText, apiKey) {
             const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
+            const primaryModel = VALID_MODELS.includes(state.aiModel) ? state.aiModel : GEMINI_MODEL;
+            const fallbackModel = primaryModel === GEMINI_MODEL
+                ? GEMINI_FALLBACK_MODEL
+                : (primaryModel === "gemini-helium" ? "gemini-3.5-flash-lite" : GEMINI_FALLBACK_MODEL);
+            const primaryTimeout = primaryModel === GEMINI_MODEL ? 8000 : 30000;
+
             let data;
             try {
                 data = await fetchWithBackoff(url, {
-                    model: GEMINI_MODEL,
+                    model: primaryModel,
                     input: promptText,
-                    generation_config: { thinking_level: "low" }
-                }, apiKey, 0);
+                    store: false,
+                    generation_config: { thinking_level: getThinkingLevelForModel(primaryModel) }
+                }, apiKey, 0, primaryTimeout);
             } catch (err) {
                 if (err && (err.status === 503 || err.status === 429 || err.isTimeout)) {
-                    const reason = err.isTimeout ? "timeout" : err.status;
-                    showToast(`${GEMINI_MODEL} lento/occupato (${reason}), passo a ${GEMINI_FALLBACK_MODEL}...`, "info");
+                    const reason = err.isTimeout ? "lento" : err.status;
+                    showToast(`${primaryModel} (${reason}), passo a ${fallbackModel}...`, "info");
                     data = await fetchWithBackoff(url, {
-                        model: GEMINI_FALLBACK_MODEL,
+                        model: fallbackModel,
                         input: promptText,
-                        generation_config: { thinking_level: "minimal" }
-                    }, apiKey, 1);
+                        store: false,
+                        generation_config: { thinking_level: getThinkingLevelForModel(fallbackModel) }
+                    }, apiKey, 1, 30000);
                 } else if (err && !err.noRetry) {
-                    await new Promise(r => setTimeout(r, 1000));
+                    await new Promise(r => setTimeout(r, 800));
                     data = await fetchWithBackoff(url, {
-                        model: GEMINI_MODEL,
+                        model: primaryModel,
                         input: promptText,
-                        generation_config: { thinking_level: "low" }
-                    }, apiKey, 0);
+                        store: false,
+                        generation_config: { thinking_level: getThinkingLevelForModel(primaryModel) }
+                    }, apiKey, 0, 30000);
                 } else {
                     throw err;
                 }
@@ -1099,13 +1136,15 @@
 
         async function callGeminiTurn(userText, mode, apiKey) {
             const t = TUTORS[state.tutor];
-            const hist = state.messages.slice(-4).map(m => `${m.role === "user" ? "S" : t.name}: ${m.text}`).join("\n");
+            const hist = state.messages
+                .slice(-3)
+                .map(m => `${m.role === "user" ? "S" : t.name}: ${String(m.text || "").slice(0, 200)}`)
+                .join("\n");
 
             const fullPrompt = `Sei ${t.name}, tutor inglese britannico (en-GB). Livello: ${state.level}. Scenario: ${state.scenario}.
-Rispondi velocemente e correggi eventuali errori grammaticali della frase dello studente.
-Restituisci SOLO JSON valido:
-{"reply":"risposta UK breve (max 2 frasi) + 1 domanda","reply_translation":"traduzione italiana breve","turn_accuracy":85,"corrections":[{"original":"parte errata","corrected":"versione corretta UK","category":"categoria","explanation":"spiegazione breve in italiano"}]}
-Se la frase è corretta, restituisci "corrections":[].
+Rispondi brevemente e correggi eventuali errori grammaticali. Solo JSON compatto (no markdown):
+{"reply":"max 2 frasi UK + 1 domanda","reply_translation":"traduzione IT breve","turn_accuracy":85,"corrections":[{"original":"errata","corrected":"corretta UK","category":"cat","explanation":"spiegazione IT breve"}]}
+Se corretta: "corrections":[].
 
 Chat:
 ${hist}
@@ -1810,6 +1849,10 @@ ${tr}`;
             if (store.voiceRate) {
                 document.getElementById("rateSelect").value = store.voiceRate;
             }
+            const modelSel = document.getElementById("modelSelect");
+            if (modelSel) {
+                modelSel.value = VALID_MODELS.includes(store.aiModel) ? store.aiModel : GEMINI_MODEL;
+            }
             populateVoices();
             document.getElementById("apiKeyInput").value = localStorage.getItem(API_KEY_STORAGE) || "";
             document.getElementById("settingsModal").classList.remove("hidden");
@@ -1827,9 +1870,14 @@ ${tr}`;
             const store = loadStore();
             store.voiceName = document.getElementById("voiceSelect").value || "";
             store.voiceRate = document.getElementById("rateSelect").value || "1.0";
+            const modelSel = document.getElementById("modelSelect");
+            if (modelSel && VALID_MODELS.includes(modelSel.value)) {
+                store.aiModel = modelSel.value;
+                state.aiModel = modelSel.value;
+            }
             saveStore(store);
             closeSettingsModal();
-            showToast("Impostazioni salvate!", "success");
+            showToast(`Impostazioni salvate (${state.aiModel})`, "success");
         }
 
         function testSelectedVoice() {
