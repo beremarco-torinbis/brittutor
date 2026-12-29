@@ -479,7 +479,7 @@
     <script>
         const STORAGE_KEY = "brittutor_android_v1";
         const API_KEY_STORAGE = "brittutor_gemini_api_key";
-        const GEMINI_MODEL = "gemini-2.5-flash";
+        const GEMINI_MODEL = "gemini-4-hydrogen";
 
         const CEFR_LEVELS = ["B1", "B1+", "B2", "B2+", "C1"];
         const XP_THRESHOLDS = { "B1": 0, "B1+": 120, "B2": 280, "B2+": 480, "C1": 720 };
@@ -907,18 +907,20 @@
             }
         }
 
-        function getGeminiEndpoint(apiKey) {
-            const key = (apiKey || "").trim();
-            return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+        function getGeminiEndpoint() {
+            return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
         }
 
-        async function fetchWithBackoff(url, payload, retries = 3) {
+        async function fetchWithBackoff(url, payload, apiKey, retries = 3) {
             let delay = 1000;
             for (let i = 0; i <= retries; i++) {
                 try {
                     const res = await fetch(url, {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
+                        headers: {
+                            "Content-Type": "application/json",
+                            "x-goog-api-key": (apiKey || "").trim()
+                        },
                         body: JSON.stringify(payload)
                     });
                     if (!res.ok) {
@@ -1021,8 +1023,8 @@ Restituisci JSON valido con:
                 }
             };
 
-            const url = getGeminiEndpoint(apiKey);
-            const data = await fetchWithBackoff(url, payload);
+            const url = getGeminiEndpoint();
+            const data = await fetchWithBackoff(url, payload, apiKey);
             return JSON.parse(data.candidates[0].content.parts[0].text);
         }
 
@@ -1340,8 +1342,8 @@ Restituisci JSON valido con:
                         }
                     }
                 };
-                const url = getGeminiEndpoint(apiKey);
-                const res = await fetchWithBackoff(url, payload);
+                const url = getGeminiEndpoint();
+                const res = await fetchWithBackoff(url, payload, apiKey);
                 const sum = JSON.parse(res.candidates[0].content.parts[0].text);
 
                 const store = loadStore();
