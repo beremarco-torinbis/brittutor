@@ -249,7 +249,7 @@
                     <button type="button" id="micBtn" onclick="toggleMicrophone()" aria-label="Parla al microfono" class="relative shrink-0 w-11 h-11 rounded-full bg-slate-800 border border-slate-700 text-white flex items-center justify-center text-lg active:scale-95 transition">
                         🎤
                     </button>
-                    <input type="text" id="chatInput" autocomplete="off" placeholder="Scrivi o parla in inglese..." class="flex-1 min-w-0 h-11 rounded-2xl bg-slate-950 border border-slate-700 px-3.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500">
+                    <textarea id="chatInput" rows="1" autocomplete="off" onkeydown="handleChatInputKeydown(event)" oninput="autoResizeChatInput()" placeholder="Scrivi o parla in inglese (anche frasi lunghe)..." class="flex-1 min-w-0 min-h-[44px] max-h-32 overflow-y-auto resize-none leading-snug rounded-2xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500"></textarea>
                     <button type="submit" id="sendBtn" class="shrink-0 h-11 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold active:scale-95 transition disabled:opacity-50">
                         Invia
                     </button>
@@ -554,12 +554,12 @@
             arthur: {
                 name: "Arthur",
                 label: "Arthur • UK Tutor",
-                ttsVoice: "Charon",
+                ttsVoice: "Fenrir",
                 ttsVoiceOptions: [
-                    { value: "Charon", label: "Charon" },
-                    { value: "Fenrir", label: "Fenrir" }
+                    { value: "Fenrir", label: "Fenrir" },
+                    { value: "Charon", label: "Charon" }
                 ],
-                ttsStyle: "Acclaimed British stage and film actor from London recording intimate, harmonious studio dialogue. Warm, velvety, resonant baritone male voice with impeccable classic Received Pronunciation (BBC Radio 4 / West End / Oxford) British accent, crisp non-rhotic consonants, precise un-flapped 't' articulation, rounded long British vowels, calm poised pace, graceful melodic intonation, gentle warmth, and natural breath—never harsh, never flat, never robotic, never American.",
+                ttsStyle: "Charismatic British male stage and film actor in his early 40s from London having a relaxed, warm, genuinely human conversation. Smooth, rich, velvety baritone voice with unmistakable classic Received Pronunciation (BBC Radio 4 / West End / Oxford) British accent, crisp non-rhotic consonants, precise un-flapped 't' articulation, rounded British vowels, lively natural melodic variation, gentle warmth and humour, effortless conversational rhythm, and natural breath—never stiff, never monotone, never flat, never robotic, never American.",
                 prefs: ["google uk english male", "en-gb-x-gbb", "en-gb-x-gbd", "en-gb-x-rjs", "male", "ryan", "daniel", "george", "arthur", "oliver", "alfie", "thomas", "brian", "edward", "gbb", "gbd", "rjs"],
                 greeting: "Good day! Pleasure to meet you. I'm Arthur, your British English tutor. Let's refine your grammar, sentence structure, and British pronunciation. What shall we discuss?",
                 greetingIt: "Buongiorno! Piacere di conoscerti. Sono Arthur, il tuo tutor di inglese britannico. Perfezioniamo grammatica, costruzione della frase e pronuncia UK. Di cosa parliamo?"
@@ -595,6 +595,15 @@
         let coachRecorder = null;
         let recordTimer = null;
         let recordAutoStopTimer = null;
+        let micRestartTimer = null;
+        let userStoppedMic = false;
+        let browserMicSessionActive = false;
+        let browserMicStartedAt = 0;
+        let browserAccumulatedText = "";
+        let browserPreMicText = "";
+        let browserLastInterim = "";
+        const MIC_MAX_RECORD_MS = 180000;
+        const MIC_MAX_AUDIO_BYTES = 12 * 1024 * 1024;
         let coachTarget = { text: "", ipa: "", tip: "" };
         let lipSyncTimer = null;
         let thinkingTimer = null;
@@ -603,6 +612,8 @@
         let ttsRequestId = 0;
         let lastTtsStatus = "Catalogo voci britanniche native pronto al primo ascolto.";
         let ukVoicesFetchPromise = null;
+        let arthurVoiceDesignPromise = null;
+        const ARTHUR_VOICE_DESIGN_VERSION = 1;
         const ttsAudioCache = new Map();
 
         // ============================================================
@@ -648,6 +659,8 @@
                         ukAiVoices: Array.isArray(d.ukAiVoices) ? d.ukAiVoices : [],
                         ukAiVoicesFetched: !!d.ukAiVoicesFetched,
                         eloiseActressMigrated: !!d.eloiseActressMigrated,
+                        arthurDesignedVoiceId: typeof d.arthurDesignedVoiceId === "string" ? d.arthurDesignedVoiceId : "",
+                        arthurDesignedVoiceVersion: typeof d.arthurDesignedVoiceVersion === "number" ? d.arthurDesignedVoiceVersion : 0,
                         voiceRate: typeof d.voiceRate === "string" ? d.voiceRate : "1.0",
                         aiModel: VALID_MODELS.includes(d.aiModel) ? d.aiModel : GEMINI_MODEL,
                         aiModelMigratedFlashLite: !!d.aiModelMigratedFlashLite,
@@ -658,11 +671,12 @@
                         lessons: Array.isArray(d.lessons) ? d.lessons : [],
                         phrases: Array.isArray(d.phrases) ? d.phrases : [],
                         vocab: Array.isArray(d.vocab) ? d.vocab : [],
-                        lastSummary: d.lastSummary || null
+                        lastSummary: d.lastSummary || null,
+                        savedSession: (d.savedSession && typeof d.savedSession === "object") ? d.savedSession : null
                     };
                 }
             } catch (e) {}
-            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", aiVoiceEloise: "", aiVoiceArthur: "", ukAiVoices: [], ukAiVoicesFetched: false, eloiseActressMigrated: true, voiceRate: "1.0", aiModel: GEMINI_MODEL, aiModelMigratedFlashLite: true, ttsEngine: "ai", micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
+            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", aiVoiceEloise: "", aiVoiceArthur: "", ukAiVoices: [], ukAiVoicesFetched: false, eloiseActressMigrated: true, arthurDesignedVoiceId: "", arthurDesignedVoiceVersion: 0, voiceRate: "1.0", aiModel: GEMINI_MODEL, aiModelMigratedFlashLite: true, ttsEngine: "ai", micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null, savedSession: null };
         }
 
         function saveStore(data) {
@@ -720,13 +734,22 @@
 
             initVoices();
             initSpeechRecognition();
+            restoreActiveSession();
             selectTutor(state.tutor, false);
             updateXpUI();
-            startNewSession(false);
             const bootKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
             if (bootKey && (!store.ukAiVoicesFetched || store.ukAiVoices.length === 0)) {
                 fetchBritishAiVoices(bootKey, false);
             }
+            if (bootKey && state.tutor === "arthur" && (!store.arthurDesignedVoiceId || store.arthurDesignedVoiceVersion !== ARTHUR_VOICE_DESIGN_VERSION)) {
+                ensureArthurActorVoice(bootKey);
+            }
+        });
+
+        window.addEventListener("pagehide", () => saveActiveSession());
+        window.addEventListener("beforeunload", () => saveActiveSession());
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) saveActiveSession();
         });
 
         // ============================================================
@@ -774,6 +797,25 @@
 
             document.getElementById("tutorNameLabel").textContent = TUTORS[id].label;
             populateVoices();
+
+            // Se la chat ha solo il saluto iniziale del tutor, aggiornalo subito al nuovo tutor selezionato
+            const onlyGreeting = state.messages.length === 1 && state.messages[0].role === "tutor";
+            if (onlyGreeting) {
+                const t = TUTORS[id];
+                state.messages = [{ role: "tutor", tutorId: id, text: t.greeting, translation: t.greetingIt }];
+                renderChat(false);
+                saveActiveSession();
+            } else if (state.messages.length > 0) {
+                saveActiveSession();
+            }
+
+            if (id === "arthur") {
+                const k = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+                if (k && (!store.arthurDesignedVoiceId || store.arthurDesignedVoiceVersion !== ARTHUR_VOICE_DESIGN_VERSION)) {
+                    ensureArthurActorVoice(k);
+                }
+            }
+
             if (!state.isListening && !state.isThinking && !state.isSpeaking) {
                 setAvatarState("idle");
             }
@@ -1000,6 +1042,61 @@
             return ukVoicesFetchPromise;
         }
 
+        async function ensureArthurActorVoice(apiKey) {
+            const cleanKey = (apiKey || "").trim();
+            if (!cleanKey) return "";
+            const store = loadStore();
+            if (store.arthurDesignedVoiceId && store.arthurDesignedVoiceVersion === ARTHUR_VOICE_DESIGN_VERSION) {
+                return store.arthurDesignedVoiceId;
+            }
+            if (arthurVoiceDesignPromise) return arthurVoiceDesignPromise;
+
+            arthurVoiceDesignPromise = (async () => {
+                try {
+                    const url = "https://generativelanguage.googleapis.com/v1beta/voices";
+                    const payload = {
+                        store: true,
+                        voice: {
+                            model: GEMINI_TTS_PRO_MODEL,
+                            type: "prompted",
+                            display_name: "Arthur British Stage Actor",
+                            prompted: {
+                                input: "A charismatic, warm, seasoned British male stage and film actor in his early 40s from London. Smooth, rich, velvety baritone voice with an unmistakable classic Received Pronunciation (BBC Radio 4 / West End / Oxford) British accent. Relaxed, genuinely human, conversational warmth with subtle emotion, natural breath, crisp non-rhotic consonants, precise un-flapped T articulation, rounded British vowels, and lively natural melodic variation—like an acclaimed British actor speaking naturally to a close friend. Never robotic, never flat, never monotone, never harsh, never American."
+                            }
+                        }
+                    };
+                    const res = await fetchWithTimeout(url, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "x-goog-api-key": cleanKey
+                        },
+                        body: JSON.stringify(payload)
+                    }, 18000);
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`);
+                    }
+                    const json = await res.json();
+                    const rawId = json.id || (typeof json.name === "string" ? json.name.split("/").pop() : "");
+                    if (!rawId) throw new Error("Voice ID vuoto");
+                    const updated = loadStore();
+                    updated.arthurDesignedVoiceId = String(rawId);
+                    updated.arthurDesignedVoiceVersion = ARTHUR_VOICE_DESIGN_VERSION;
+                    saveStore(updated);
+                    populateVoices();
+                    updateTtsStatusUI("✅ Voce attore UK dedicata creata per Arthur.", false);
+                    return String(rawId);
+                } catch (e) {
+                    console.warn("Voice Design Arthur non disponibile:", e?.message || e);
+                    return "";
+                } finally {
+                    arthurVoiceDesignPromise = null;
+                }
+            })();
+
+            return arthurVoiceDesignPromise;
+        }
+
         function getSelectedAiVoiceForTutor(tutorId, store) {
             const pair = pickHarmoniousVoicePair(store);
             return tutorId === "arthur" ? pair.arthur.value : pair.eloise.value;
@@ -1009,11 +1106,10 @@
             const summary = document.getElementById("autoVoicePairSummary");
             if (!summary) return;
             const pair = pickHarmoniousVoicePair(store);
-            if (pair.isNativePair) {
-                summary.textContent = `Coppia UK attiva automaticamente: Eloise (${pair.eloise.label}) & Arthur (${pair.arthur.label}) — pronuncia London RP armoniosa.`;
-            } else {
-                summary.textContent = `Coppia studio armoniosa attiva automaticamente: Eloise (${pair.eloise.label}) & Arthur (${pair.arthur.label}) — pronuncia London RP.`;
-            }
+            const arthurLabel = (store.arthurDesignedVoiceId && store.arthurDesignedVoiceVersion === ARTHUR_VOICE_DESIGN_VERSION)
+                ? "Attore UK Studio"
+                : pair.arthur.label;
+            summary.textContent = `Coppia UK attiva automaticamente: Eloise (${pair.eloise.label}) & Arthur (${arthurLabel}) — pronuncia London RP.`;
         }
 
         function extractAudioFromInteraction(data) {
@@ -1111,14 +1207,24 @@
                 if (reqId !== ttsRequestId) return;
                 store = loadStore();
             }
-            const selectedVoice = overrideVoice || getSelectedAiVoiceForTutor(tutorId, store);
-            const cacheKey = `${tutorId}|${selectedVoice}|${text}`;
+
+            let designedArthurVoice = "";
+            if (!overrideVoice && tutorId === "arthur") {
+                designedArthurVoice = await ensureArthurActorVoice(apiKey);
+                if (reqId !== ttsRequestId) return;
+                store = loadStore();
+            }
+
+            const prebuiltVoice = overrideVoice || getSelectedAiVoiceForTutor(tutorId, store);
+            const primaryVoice = designedArthurVoice || prebuiltVoice;
+            const cacheKey = `${tutorId}|${primaryVoice}|${text}`;
             let audioObj = ttsAudioCache.get(cacheKey);
             let usedModel = audioObj ? (audioObj.model || GEMINI_TTS_PRO_MODEL) : GEMINI_TTS_PRO_MODEL;
+            let usedVoiceLabel = designedArthurVoice ? "Arthur Attore UK" : primaryVoice;
 
             if (!audioObj) {
                 const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
-                const buildSinglePayload = (model) => ({
+                const buildSinglePayload = (model, voiceName) => ({
                     model,
                     input: [
                         {
@@ -1137,32 +1243,45 @@
                         speech_config: [
                             {
                                 language: "en-GB",
-                                voice: selectedVoice
+                                voice: voiceName
                             }
                         ]
                     },
                     store: false
                 });
 
-                const proPayload = buildSinglePayload(GEMINI_TTS_PRO_MODEL);
-                const litePayload = buildSinglePayload(GEMINI_TTS_MODEL);
+                const attempts = [];
+                if (designedArthurVoice) {
+                    attempts.push({ payload: buildSinglePayload(GEMINI_TTS_PRO_MODEL, designedArthurVoice), label: "Arthur Attore UK", isDesigned: true });
+                }
+                attempts.push({ payload: buildSinglePayload(GEMINI_TTS_PRO_MODEL, prebuiltVoice), label: prebuiltVoice, isDesigned: false });
+                attempts.push({ payload: buildSinglePayload(GEMINI_TTS_MODEL, prebuiltVoice), label: prebuiltVoice, isDesigned: false });
 
                 let data = null;
                 let lastErr = null;
-                for (const payload of [proPayload, litePayload]) {
+                for (const attempt of attempts) {
+                    const { payload, label, isDesigned } = attempt;
                     try {
                         data = await fetchWithBackoff(url, payload, apiKey, 0, payload.model === GEMINI_TTS_PRO_MODEL ? 14000 : 15000);
                         if (reqId !== ttsRequestId) return;
                         audioObj = extractAudioFromInteraction(data);
                         if (audioObj) {
                             usedModel = payload.model;
+                            usedVoiceLabel = label;
                             audioObj.model = usedModel;
+                            audioObj.voiceLabel = usedVoiceLabel;
                             lastErr = null;
                             break;
                         }
                         lastErr = new Error(`Risposta audio vuota (${payload.model}).`);
                     } catch (err) {
                         lastErr = err;
+                        if (isDesigned && (err?.status === 400 || err?.status === 404)) {
+                            const fixStore = loadStore();
+                            fixStore.arthurDesignedVoiceId = "";
+                            fixStore.arthurDesignedVoiceVersion = 0;
+                            saveStore(fixStore);
+                        }
                         if (reqId !== ttsRequestId) return;
                     }
                 }
@@ -1174,6 +1293,8 @@
                     if (firstKey) ttsAudioCache.delete(firstKey);
                 }
                 ttsAudioCache.set(cacheKey, audioObj);
+            } else if (audioObj.voiceLabel) {
+                usedVoiceLabel = audioObj.voiceLabel;
             }
 
             if (reqId !== ttsRequestId) return;
@@ -1188,7 +1309,7 @@
                 state.isSpeaking = true;
                 setAvatarState("speaking");
                 startLipSync();
-                updateTtsStatusUI(`✅ Attiva: ${usedModel} • ${selectedVoice} (en-GB)`, false);
+                updateTtsStatusUI(`✅ Attiva: ${usedModel} • ${usedVoiceLabel} (en-GB)`, false);
             };
             tutorAudioEl.onended = () => {
                 if (reqId !== ttsRequestId) return;
@@ -1217,9 +1338,10 @@
             const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
             const engine = (opts && opts.engine) || state.ttsEngine;
             const overrideVoice = (opts && opts.aiVoice) || "";
+            const targetTutor = (opts && opts.tutorId && TUTORS[opts.tutorId]) ? opts.tutorId : state.tutor;
 
             if (engine === "ai" && apiKey) {
-                speakWithGeminiTts(text, rate, state.tutor, apiKey, reqId, overrideVoice).catch((err) => {
+                speakWithGeminiTts(text, rate, targetTutor, apiKey, reqId, overrideVoice).catch((err) => {
                     if (reqId !== ttsRequestId) return;
                     const reason = err?.message || err?.status || (err?.name === "NotAllowedError" ? "tocca lo schermo" : "errore");
                     console.warn("TTS AI fallback a browser:", reason);
@@ -1382,9 +1504,24 @@
             return `${a} ${b}`.replace(/\s+/g, " ").trim();
         }
 
+        function autoResizeChatInput() {
+            const inp = document.getElementById("chatInput");
+            if (!inp) return;
+            inp.style.height = "auto";
+            inp.style.height = `${Math.min(128, Math.max(44, inp.scrollHeight))}px`;
+        }
+
+        function handleChatInputKeydown(e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleTextSubmit(e);
+            }
+        }
+
         function clearRecordTimers() {
             if (recordTimer) { clearInterval(recordTimer); recordTimer = null; }
             if (recordAutoStopTimer) { clearTimeout(recordAutoStopTimer); recordAutoStopTimer = null; }
+            if (micRestartTimer) { clearTimeout(micRestartTimer); micRestartTimer = null; }
         }
 
         function stopStreamTracks(stream) {
@@ -1397,13 +1534,13 @@
             if (!blob || blob.size < 800) {
                 throw new Error("Audio troppo breve: parla un po' più a lungo e vicino al microfono.");
             }
-            if (blob.size > 4 * 1024 * 1024) {
-                throw new Error("Registrazione troppo lunga (max 60 secondi).");
+            if (blob.size > MIC_MAX_AUDIO_BYTES) {
+                throw new Error("Registrazione troppo lunga (max 3 minuti).");
             }
             const base64Audio = await blobToBase64(blob);
             const mimeType = normalizeMimeType(blob.type);
             const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
-            const instruction = "Transcribe the spoken English accurately verbatim. Keep the exact words spoken (do not fix grammar mistakes, do not translate, do not add explanations or comments). Return only the transcript.";
+            const instruction = "Transcribe the ENTIRE spoken English audio accurately verbatim from start to finish without truncating, summarising, or omitting any word or sentence. Keep the exact words spoken (do not fix grammar mistakes, do not translate, do not add explanations or comments). Return only the complete transcript.";
 
             const buildPayload = (model) => {
                 const p = {
@@ -1425,10 +1562,11 @@
             let lastErr = null;
             const tried = [];
 
+            const longAudio = blob.size > 350 * 1024;
             for (let i = 0; i < chain.length; i++) {
                 const model = chain[i];
                 const isLast = i === chain.length - 1;
-                const timeoutMs = i === 0 ? 15000 : (isLast ? 30000 : 15000);
+                const timeoutMs = longAudio ? 45000 : (i === 0 ? 22000 : (isLast ? 35000 : 22000));
                 tried.push(model);
                 try {
                     if (i > 0) {
@@ -1465,10 +1603,13 @@
             const inp = document.getElementById("chatInput");
             if (state.micAutoSend) {
                 inp.value = "";
+                autoResizeChatInput();
                 processUserMessage(text, "spoken");
             } else {
                 const existing = inp.value.trim();
                 inp.value = existing ? mergeTranscriptChunks(existing, text) : text;
+                autoResizeChatInput();
+                inp.scrollTop = inp.scrollHeight;
                 showToast("Trascrizione pronta: controlla e premi Invia", "success");
             }
         }
@@ -1485,27 +1626,46 @@
             }
 
             recognition = new SR();
-            recognition.continuous = false; // Fix Chrome Android per evitare parole duplicate
+            recognition.continuous = false; // Evita duplicazioni su Chrome Android: gestiamo noi il riavvio automatico tra le pause
             recognition.interimResults = true;
             recognition.maxAlternatives = 5;
             recognition.lang = state.micLang || "en-GB";
 
-            let finalStr = "";
-            let preMicText = "";
-            let lastInterim = "";
+            let segmentFinal = "";
+
+            const updateBrowserLiveUI = (interimText = "") => {
+                const elapsed = Math.floor((Date.now() - browserMicStartedAt) / 1000);
+                const live = mergeTranscriptChunks(browserAccumulatedText, mergeTranscriptChunks(segmentFinal, interimText));
+                const liveEl = document.getElementById("liveTranscriptText");
+                const inp = document.getElementById("chatInput");
+                if (live) {
+                    if (liveEl) liveEl.textContent = `(${elapsed}s) "${live}"`;
+                    if (inp) {
+                        inp.value = browserPreMicText ? mergeTranscriptChunks(browserPreMicText, live) : live;
+                        autoResizeChatInput();
+                        inp.scrollTop = inp.scrollHeight;
+                    }
+                } else if (liveEl) {
+                    liveEl.textContent = `In ascolto (${elapsed}s) — parla pure anche con pause...`;
+                }
+            };
 
             recognition.onstart = () => {
-                finalStr = "";
-                lastInterim = "";
-                preMicText = document.getElementById("chatInput").value.trim();
+                segmentFinal = "";
+                browserLastInterim = "";
                 state.isListening = true;
                 stopTutorSpeech();
                 setAvatarState("listening");
                 document.getElementById("micBtn").classList.add("bg-rose-600", "mic-pulse");
                 document.getElementById("micBtn").classList.remove("bg-slate-800");
                 document.getElementById("liveTranscriptBar").classList.remove("hidden");
-                document.getElementById("liveTranscriptText").textContent = `Parla in inglese (${recognition.lang})...`;
                 document.getElementById("liveTranscriptHint").textContent = "Tocca 🎤 per fermare";
+                updateBrowserLiveUI("");
+                if (!recordTimer) {
+                    recordTimer = setInterval(() => {
+                        if (browserMicSessionActive) updateBrowserLiveUI(browserLastInterim);
+                    }, 1000);
+                }
             };
 
             recognition.onresult = (e) => {
@@ -1514,37 +1674,62 @@
                     const best = pickBestTranscript(e.results[i]);
                     if (!best) continue;
                     if (e.results[i].isFinal) {
-                        finalStr = mergeTranscriptChunks(finalStr, best);
+                        segmentFinal = mergeTranscriptChunks(segmentFinal, best);
                     } else {
                         interim = mergeTranscriptChunks(interim, best);
                     }
                 }
-                lastInterim = interim;
-                const live = mergeTranscriptChunks(finalStr, interim);
-                if (live) {
-                    document.getElementById("liveTranscriptText").textContent = `"${live}"`;
-                    document.getElementById("chatInput").value = preMicText ? mergeTranscriptChunks(preMicText, live) : live;
-                }
+                browserLastInterim = interim;
+                updateBrowserLiveUI(interim);
             };
 
             recognition.onerror = (e) => {
-                if (e.error !== "no-speech" && e.error !== "aborted") {
+                if (e.error === "aborted") return;
+                if (e.error === "no-speech" && browserMicSessionActive && !userStoppedMic) {
+                    // Breve pausa di silenzio: continuiamo ad ascoltare finché l'utente non ferma
+                    return;
+                }
+                if (e.error !== "no-speech") {
                     showToast("Microfono: " + e.error, "error");
                 }
+                userStoppedMic = true;
+                browserMicSessionActive = false;
                 stopMicUI();
             };
 
             recognition.onend = () => {
+                const seg = mergeTranscriptChunks(segmentFinal, browserLastInterim);
+                if (seg) browserAccumulatedText = mergeTranscriptChunks(browserAccumulatedText, seg);
+                segmentFinal = "";
+                browserLastInterim = "";
+
+                const elapsedMs = Date.now() - browserMicStartedAt;
+                if (browserMicSessionActive && !userStoppedMic && elapsedMs < MIC_MAX_RECORD_MS) {
+                    // Chrome Android interrompe dopo una pausa: riavviamo subito accumulando tutto il discorso!
+                    micRestartTimer = setTimeout(() => {
+                        if (!browserMicSessionActive || userStoppedMic) return;
+                        try {
+                            recognition.lang = state.micLang || "en-GB";
+                            recognition.start();
+                        } catch (_) {
+                            browserMicSessionActive = false;
+                            stopMicUI();
+                        }
+                    }, 140);
+                    return;
+                }
+
+                browserMicSessionActive = false;
+                userStoppedMic = false;
+                const captured = browserAccumulatedText;
+                const pre = browserPreMicText;
+                browserAccumulatedText = "";
+                browserPreMicText = "";
                 stopMicUI();
-                const captured = mergeTranscriptChunks(finalStr, lastInterim);
-                finalStr = "";
-                lastInterim = "";
                 if (captured) {
-                    document.getElementById("chatInput").value = preMicText;
-                    preMicText = "";
+                    document.getElementById("chatInput").value = pre;
+                    autoResizeChatInput();
                     deliverTranscribedText(captured);
-                } else {
-                    preMicText = "";
                 }
             };
         }
@@ -1567,9 +1752,16 @@
             const chosenMime = pickSupportedAudioMime();
             let recorder;
             try {
-                recorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+                const opts = chosenMime
+                    ? { mimeType: chosenMime, audioBitsPerSecond: 32000 }
+                    : { audioBitsPerSecond: 32000 };
+                recorder = new MediaRecorder(stream, opts);
             } catch (_) {
-                recorder = new MediaRecorder(stream);
+                try {
+                    recorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+                } catch (__) {
+                    recorder = new MediaRecorder(stream);
+                }
             }
 
             const chunks = [];
@@ -1636,15 +1828,19 @@
 
             recordTimer = setInterval(() => {
                 const elapsed = Math.floor((Date.now() - startedAt) / 1000);
-                document.getElementById("liveTranscriptText").textContent = `Registrazione AI attiva (${elapsed}s)...`;
+                document.getElementById("liveTranscriptText").textContent = `Registrazione AI attiva (${elapsed}s / max 3m)...`;
             }, 1000);
             recordAutoStopTimer = setTimeout(() => {
                 if (chatRecorder && chatRecorder.recorder.state === "recording") {
                     chatRecorder.recorder.stop();
                 }
-            }, 60000);
+            }, MIC_MAX_RECORD_MS);
 
-            recorder.start();
+            try {
+                recorder.start(1000); // Invio chunk ogni 1s per non perdere il finale nelle frasi lunghe
+            } catch (_) {
+                recorder.start();
+            }
         }
 
         function toggleMicrophone() {
@@ -1656,9 +1852,16 @@
                 chatRecorder.recorder.stop();
                 return;
             }
-            // Stop active Browser recognition
-            if (state.isListening && recognition) {
-                recognition.stop();
+            // Stop active Browser recognition session (including auto-restart loop)
+            if (browserMicSessionActive || state.isListening) {
+                userStoppedMic = true;
+                browserMicSessionActive = false;
+                if (micRestartTimer) { clearTimeout(micRestartTimer); micRestartTimer = null; }
+                if (recognition) {
+                    try { recognition.stop(); } catch (_) { stopMicUI(); }
+                } else {
+                    stopMicUI();
+                }
                 return;
             }
 
@@ -1676,8 +1879,17 @@
                 showToast("Usa Chrome Android in HTTPS per il microfono.", "error");
                 return;
             }
+            userStoppedMic = false;
+            browserMicSessionActive = true;
+            browserMicStartedAt = Date.now();
+            browserAccumulatedText = "";
+            browserLastInterim = "";
+            browserPreMicText = document.getElementById("chatInput").value.trim();
             recognition.lang = state.micLang || "en-GB";
-            try { recognition.start(); } catch (e) { try { recognition.stop(); } catch (_) {} }
+            try { recognition.start(); } catch (e) {
+                browserMicSessionActive = false;
+                try { recognition.stop(); } catch (_) {}
+            }
         }
 
         function stopMicUI() {
@@ -1701,12 +1913,14 @@
             const store = loadStore();
             store.level = state.level;
             saveStore(store);
+            saveActiveSession();
             updateXpUI();
             showToast(`Livello QCER: ${state.level}`, "info");
         }
 
         function onScenarioChange() {
             state.scenario = document.getElementById("scenarioSelect").value;
+            saveActiveSession();
             showToast(`Scenario: ${state.scenario}`, "info");
         }
 
@@ -1717,11 +1931,68 @@
             if (!state.autoAudio) stopTutorSpeech();
         }
 
+        function saveActiveSession() {
+            const store = loadStore();
+            if (!Array.isArray(state.messages) || state.messages.length === 0) return;
+            store.savedSession = {
+                tutor: state.tutor,
+                level: state.level,
+                scenario: state.scenario,
+                messages: state.messages.slice(-40).map(m => {
+                    const copy = { ...m };
+                    if (copy.loadingFeatures) copy.loadingFeatures = {};
+                    return copy;
+                }),
+                sessionAccuracies: state.sessionAccuracies.slice(-40),
+                updatedAt: Date.now()
+            };
+            saveStore(store);
+        }
+
+        function restoreActiveSession() {
+            const store = loadStore();
+            const saved = store.savedSession;
+            if (saved && Array.isArray(saved.messages) && saved.messages.length > 0) {
+                if (saved.scenario) {
+                    state.scenario = saved.scenario;
+                    const scSel = document.getElementById("scenarioSelect");
+                    if (scSel && [...scSel.options].some(o => o.value === saved.scenario)) {
+                        scSel.value = saved.scenario;
+                    }
+                }
+                state.messages = saved.messages.map(m => {
+                    const copy = { ...m };
+                    if (copy.role === "user") copy.loadingFeatures = {};
+                    return copy;
+                });
+                state.sessionAccuracies = Array.isArray(saved.sessionAccuracies) ? saved.sessionAccuracies : [];
+
+                // Se c'è solo il saluto iniziale e non corrisponde al tutor attivo, correggi subito nome e testo
+                if (state.messages.length === 1 && state.messages[0].role === "tutor") {
+                    const t = TUTORS[state.tutor] || TUTORS.eloise;
+                    if (state.messages[0].tutorId !== state.tutor || !String(state.messages[0].text || "").includes(t.name)) {
+                        state.messages = [{ role: "tutor", tutorId: state.tutor, text: t.greeting, translation: t.greetingIt }];
+                        saveActiveSession();
+                    }
+                }
+                renderChat(true);
+                setAvatarState("idle");
+                const hasUserMsgs = state.messages.some(m => m.role === "user");
+                if (hasUserMsgs) {
+                    showToast("Conversazione ripresa da dove l'avevi lasciata!", "info");
+                }
+                return true;
+            }
+            startNewSession(false);
+            return false;
+        }
+
         function startNewSession(announce = true) {
             stopTutorSpeech();
             const t = TUTORS[state.tutor];
-            state.messages = [{ role: "tutor", text: t.greeting, translation: t.greetingIt }];
+            state.messages = [{ role: "tutor", tutorId: state.tutor, text: t.greeting, translation: t.greetingIt }];
             state.sessionAccuracies = [];
+            saveActiveSession();
             renderChat();
             setAvatarState("idle");
             if (announce) showToast("Nuova lezione avviata!", "info");
@@ -1734,6 +2005,7 @@
             const txt = inp.value.trim();
             if (!txt || state.isThinking) return;
             inp.value = "";
+            autoResizeChatInput();
             processUserMessage(txt, "written");
         }
 
@@ -1754,6 +2026,7 @@
                 starred: false,
                 analysis: {
                     turn_accuracy: null,
+                    corrected_sentence: null,
                     corrections: null,
                     spoken_uk: null,
                     written_uk: null,
@@ -1765,6 +2038,7 @@
                 loadingFeatures: {}
             };
             state.messages.push(userMsg);
+            saveActiveSession();
             renderChat(true);
 
             state.isThinking = true;
@@ -1775,6 +2049,7 @@
                 const ai = await callGeminiTurn(text, mode, apiKey);
                 const acc = typeof ai.turn_accuracy === "number" ? ai.turn_accuracy : 85;
                 userMsg.analysis.turn_accuracy = acc;
+                userMsg.analysis.corrected_sentence = typeof ai.corrected_sentence === "string" ? ai.corrected_sentence.trim() : "";
                 userMsg.analysis.corrections = Array.isArray(ai.corrections) ? ai.corrections : [];
                 userMsg.openFeatures.grammar = true;
                 state.sessionAccuracies.push(acc);
@@ -1782,16 +2057,18 @@
                 persistPhraseAndVocab(userMsg, userMsg.analysis);
                 addXp(Math.max(10, Math.round(acc / 4)));
 
-                state.messages.push({ role: "tutor", text: ai.reply, translation: ai.reply_translation || "" });
+                state.messages.push({ role: "tutor", tutorId: state.tutor, text: ai.reply, translation: ai.reply_translation || "" });
+                saveActiveSession();
                 renderChat(true);
 
-                if (state.autoAudio && ai.reply) speakText(ai.reply);
+                if (state.autoAudio && ai.reply) speakText(ai.reply, null, { tutorId: state.tutor });
                 else setAvatarState("idle");
             } catch (err) {
                 console.error(err);
                 const errMsg = `Errore API: ${err.message || "controlla la tua API Key in ⚙️"}`;
                 showToast(errMsg, "error");
-                state.messages.push({ role: "tutor", text: "⚠️ " + errMsg, translation: "" });
+                state.messages.push({ role: "tutor", tutorId: state.tutor, text: "⚠️ " + errMsg, translation: "" });
+                saveActiveSession();
                 renderChat();
                 setAvatarState("idle");
             } finally {
@@ -1982,16 +2259,27 @@
         }
 
         async function callGeminiTurn(userText, mode, apiKey) {
-            const t = TUTORS[state.tutor];
+            const t = TUTORS[state.tutor] || TUTORS.eloise;
+            const otherName = state.tutor === "eloise" ? "Arthur" : "Eloise";
             const hist = state.messages
                 .slice(-3)
-                .map(m => `${m.role === "user" ? "S" : t.name}: ${String(m.text || "").slice(0, 200)}`)
+                .map(m => {
+                    if (m.role === "user") return `Studente: ${String(m.text || "").slice(0, 200)}`;
+                    const speaker = (m.tutorId && TUTORS[m.tutorId]) ? TUTORS[m.tutorId].name : t.name;
+                    return `${speaker}: ${String(m.text || "").slice(0, 200)}`;
+                })
                 .join("\n");
 
-            const fullPrompt = `Sei ${t.name}, tutor inglese britannico (en-GB). Livello: ${state.level}. Scenario: ${state.scenario}.
-Rispondi brevemente e correggi eventuali errori grammaticali. Solo JSON compatto (no markdown):
-{"reply":"max 2 frasi UK + 1 domanda","reply_translation":"traduzione IT breve","turn_accuracy":85,"corrections":[{"original":"errata","corrected":"corretta UK","category":"cat","explanation":"spiegazione IT breve"}]}
-Se corretta: "corrections":[].
+            const fullPrompt = `ORA sei ${t.name} (${state.tutor === "eloise" ? "tutor donna" : "tutor uomo"} madrelingua inglese britannico, en-GB) e insegnante esperto di grammatica e sintassi per studenti italiani. Non presentarti MAI come ${otherName}. Livello: ${state.level}. Scenario: ${state.scenario}.
+
+Analizza con precisione OGNI errore reale nella frase dello studente:
+- Grammatica (tempi verbali, concordanza soggetto-verbo, ausiliari do/does/did, articoli a/an/the, pronomi, sostantivi numerabili/non numerabili)
+- Sintassi e ordine delle parole (soggetto obbligatorio it/there, inversione nelle domande, posizionamento avverbi, falsi amici e calchi dall'italiano)
+- Preposizioni (in/on/at/to/for/with/of) e naturalezza britannica (en-GB)
+
+Restituisci SOLO JSON compatto e valido (no markdown):
+{"reply":"risposta naturale come ${t.name} in UK English (max 2 frasi + 1 domanda)","reply_translation":"traduzione IT breve","turn_accuracy":0-100,"corrected_sentence":"intera frase riscritta correttamente e naturalmente in en-GB","corrections":[{"original":"parte errata esatta","corrected":"correzione UK naturale","category":"Grammatica|Sintassi|Preposizione|Tempo verbale|Articolo|Ordine parole|Naturalezza UK","explanation":"regola chiara e breve in italiano (cita il confronto con l'italiano se utile)"}]}
+Se la frase è già perfetta e naturale in en-GB: "corrected_sentence":"" e "corrections":[].
 
 Chat:
 ${hist}
@@ -2003,17 +2291,19 @@ Studente: "${userText}"`;
         async function callGeminiFeature(userText, mode, feature, apiKey) {
             let prompt = "";
             if (feature === "grammar") {
-                prompt = `Analizza grammaticalmente la frase inglese (livello ${state.level}, en-GB). Restituisci SOLO JSON valido:
-{"corrections":[{"original":"parte errata","corrected":"versione corretta UK","category":"categoria","explanation":"spiegazione breve in italiano"}]}
-Se non ci sono errori, restituisci {"corrections":[]}.
+                prompt = `Sei un professore madrelingua britannico esperto di grammatica e sintassi inglese per studenti italiani (livello ${state.level}, en-GB).
+Controlla TUTTI gli errori reali: tempi verbali, ausiliari, articoli, concordanza, preposizioni, ordine delle parole, soggetto obbligatorio, calchi dall'italiano e naturalezza UK.
+Restituisci SOLO JSON valido (no markdown):
+{"corrected_sentence":"intera frase riscritta correttamente e naturalmente in en-GB (vuota se già perfetta)","corrections":[{"original":"parte errata esatta","corrected":"versione corretta UK","category":"Grammatica|Sintassi|Preposizione|Tempo verbale|Articolo|Ordine parole|Naturalezza UK","explanation":"spiegazione chiara della regola in italiano"}]}
+Se non ci sono errori e suona naturale in UK, restituisci {"corrected_sentence":"","corrections":[]}.
 Frase: "${userText}"`;
             } else if (feature === "register") {
                 prompt = `Riscrivi la frase in inglese britannico (en-GB, livello ${state.level}) in due registri. Restituisci SOLO JSON valido:
 {"spoken_uk":"versione parlata naturale UK","written_uk":"versione formale scritta UK"}
 Frase: "${userText}"`;
             } else if (feature === "structure") {
-                prompt = `Fai una breve riflessione in ITALIANO (max 2 frasi) sulla costruzione sintattica della frase inglese (ordine parole, tempi verbali, naturalezza UK). Restituisci SOLO JSON valido:
-{"structure_reflection":"spiegazione chiara in italiano"}
+                prompt = `Fai una spiegazione chiara in ITALIANO (2-3 frasi) sulla sintassi della frase inglese: ordine delle parole, struttura dei tempi verbali, eventuali calchi dall'italiano e come renderla più fluida in inglese britannico (en-GB). Restituisci SOLO JSON valido:
+{"structure_reflection":"spiegazione chiara e utile in italiano"}
 Frase: "${userText}"`;
             } else if (feature === "pronunciation") {
                 prompt = `Indica la pronuncia corretta in inglese britannico (en-GB) per 1-2 parole o espressioni chiave di questa frase. Restituisci SOLO JSON valido:
@@ -2050,6 +2340,7 @@ Frase: "${userText}"`;
             // Se già caricato, apri/chiudi subito senza chiamare API
             if (isFeatureLoaded(msg.analysis, feature)) {
                 msg.openFeatures[feature] = !msg.openFeatures[feature];
+                saveActiveSession();
                 renderChat(false);
                 return;
             }
@@ -2068,7 +2359,9 @@ Frase: "${userText}"`;
                 const res = await callGeminiFeature(msg.text, msg.mode, feature, apiKey);
                 const patch = {};
                 if (feature === "grammar") {
+                    msg.analysis.corrected_sentence = typeof res.corrected_sentence === "string" ? res.corrected_sentence.trim() : "";
                     msg.analysis.corrections = Array.isArray(res.corrections) ? res.corrections : [];
+                    patch.corrected_sentence = msg.analysis.corrected_sentence;
                     patch.corrections = msg.analysis.corrections;
                 } else if (feature === "register") {
                     msg.analysis.spoken_uk = res.spoken_uk || msg.text;
@@ -2092,6 +2385,7 @@ Frase: "${userText}"`;
                 showToast(`Errore analisi: ${err.message || "riprova"}`, "error");
             } finally {
                 msg.loadingFeatures[feature] = false;
+                saveActiveSession();
                 renderChat(false);
             }
         }
@@ -2120,10 +2414,14 @@ Frase: "${userText}"`;
 
             state.messages.forEach((msg, idx) => {
                 if (msg.role === "tutor") {
+                    const msgTutorId = (msg.tutorId && TUTORS[msg.tutorId]) ? msg.tutorId : state.tutor;
+                    const msgTutorName = TUTORS[msgTutorId].name;
+                    const badgeCls = msgTutorId === "arthur" ? "text-sky-300" : "text-rose-300";
                     const div = document.createElement("div");
                     div.className = "flex flex-col items-start max-w-[92%]";
                     div.innerHTML = `
                         <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-sm px-3.5 py-3 shadow-sm">
+                            <p class="text-[10px] font-bold uppercase tracking-wide mb-1 ${badgeCls}">${escapeHtml(msgTutorName)}</p>
                             <p class="text-sm text-slate-100 leading-relaxed">${escapeHtml(msg.text)}</p>
                             <p id="tr-${idx}" class="hidden text-xs text-slate-400 italic mt-2 pt-2 border-t border-slate-800">🇮🇹 ${escapeHtml(msg.translation)}</p>
                             <div class="mt-2.5 flex flex-wrap gap-1.5">
@@ -2183,8 +2481,22 @@ Frase: "${userText}"`;
 
             if (open.grammar && isFeatureLoaded(a, "grammar")) {
                 const hasErr = a.corrections && a.corrections.length > 0;
+                const cs = String(a.corrected_sentence || "").trim();
+                const showCorrected = cs && cs.toLowerCase() !== String(msg.text || "").trim().toLowerCase();
+                const encCs = encodeAttr(cs);
+                const fullBanner = showCorrected ? `
+                    <div class="bg-emerald-950/50 border border-emerald-700/60 rounded-xl p-2.5 space-y-1.5">
+                        <span class="text-[10px] font-bold uppercase text-emerald-300">✅ Frase corretta in inglese britannico</span>
+                        <p class="text-slate-100 font-semibold leading-snug">"${escapeHtml(cs)}"</p>
+                        <div class="flex gap-1.5">
+                            <button onclick="speakEncoded('${encCs}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
+                            <button onclick="speakEncoded('${encCs}', 0.75)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🐢 0.75x</button>
+                            <button onclick="openCoachEncoded('${encCs}','','Ripeti la frase corretta con intonazione britannica naturale.')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                        </div>
+                    </div>
+                ` : "";
                 panels.push(hasErr
-                    ? a.corrections.map(c => `
+                    ? fullBanner + a.corrections.map(c => `
                         <div class="bg-rose-950/40 border border-rose-900/60 rounded-xl p-2.5 space-y-1">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-rose-300">${escapeHtml(c.category)}</span>
@@ -2195,7 +2507,7 @@ Frase: "${userText}"`;
                             <p class="text-slate-300 leading-snug">${escapeHtml(c.explanation)}</p>
                         </div>
                     `).join("")
-                    : `<div class="bg-emerald-950/40 border border-emerald-900/60 text-emerald-300 rounded-xl p-2.5">✅ Nessun errore grammaticale rilevante!</div>`
+                    : (fullBanner || `<div class="bg-emerald-950/40 border border-emerald-900/60 text-emerald-300 rounded-xl p-2.5">✅ Nessun errore grammaticale o sintattico rilevante!</div>`)
                 );
             }
 
@@ -2277,7 +2589,8 @@ Frase: "${userText}"`;
         }
 
         function speakByMsgIndex(idx, rate) {
-            if (state.messages[idx]) speakText(state.messages[idx].text, rate);
+            const m = state.messages[idx];
+            if (m) speakText(m.text, rate, { tutorId: m.tutorId || state.tutor });
         }
 
         function buildAnalysisHtml(item, openDefault) {
@@ -2285,8 +2598,21 @@ Frase: "${userText}"`;
 
             if (Array.isArray(item.corrections)) {
                 const hasErr = item.corrections.length > 0;
+                const cs = String(item.corrected_sentence || "").trim();
+                const showCorrected = cs && cs.toLowerCase() !== String(item.originalText || "").trim().toLowerCase();
+                const encCs = encodeAttr(cs);
+                const fullBanner = showCorrected ? `
+                    <div class="bg-emerald-950/50 border border-emerald-700/60 rounded-xl p-2.5 space-y-1.5">
+                        <span class="text-[10px] font-bold uppercase text-emerald-300">✅ Frase corretta in inglese britannico</span>
+                        <p class="text-slate-100 font-semibold leading-snug">"${escapeHtml(cs)}"</p>
+                        <div class="flex gap-1.5">
+                            <button onclick="speakEncoded('${encCs}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
+                            <button onclick="openCoachEncoded('${encCs}','','Ripeti la frase corretta con intonazione britannica naturale.')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                        </div>
+                    </div>
+                ` : "";
                 sections.push(hasErr
-                    ? item.corrections.map(c => `
+                    ? fullBanner + item.corrections.map(c => `
                         <div class="bg-rose-950/40 border border-rose-900/60 rounded-xl p-2.5 space-y-1">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-rose-300">${escapeHtml(c.category)}</span>
@@ -2297,7 +2623,7 @@ Frase: "${userText}"`;
                             <p class="text-slate-300 leading-snug">${escapeHtml(c.explanation)}</p>
                         </div>
                     `).join("")
-                    : `<div class="bg-emerald-950/40 border border-emerald-900/60 text-emerald-300 rounded-xl p-2.5">✅ Nessun errore grammaticale rilevante!</div>`
+                    : (fullBanner || `<div class="bg-emerald-950/40 border border-emerald-900/60 text-emerald-300 rounded-xl p-2.5">✅ Nessun errore grammaticale o sintattico rilevante!</div>`)
                 );
             }
 
@@ -2562,6 +2888,7 @@ Frase: "${userText}"`;
                 originalText: msg.text,
                 starred: false,
                 accuracy: ai.turn_accuracy || 85,
+                corrected_sentence: ai.corrected_sentence ?? null,
                 corrections: ai.corrections ?? null,
                 spoken_uk: ai.spoken_uk ?? null,
                 written_uk: ai.written_uk ?? null,
@@ -2583,6 +2910,7 @@ Frase: "${userText}"`;
             if (p) { p.starred = !p.starred; saveStore(store); }
             const m = state.messages.find(x => x.id === id);
             if (m) m.starred = p ? p.starred : !m.starred;
+            saveActiveSession();
             renderChat(false);
             renderArchiveTab();
         }
@@ -2912,6 +3240,7 @@ ${tr}`;
                 localStorage.removeItem(STORAGE_KEY);
                 state.level = "B1";
                 document.getElementById("levelSelect").value = "B1";
+                startNewSession(false);
                 updateXpUI();
                 renderProgressTab();
                 showToast("Dati azzerati.", "info");
