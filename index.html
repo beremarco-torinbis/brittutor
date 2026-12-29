@@ -398,10 +398,20 @@
                 </div>
 
                 <!-- Voce en-GB -->
-                <div>
-                    <label id="voiceSelectLabel" for="voiceSelect" class="block font-bold text-slate-300 mb-1">Voce Inglese Britannico (en-GB)</label>
-                    <select id="voiceSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none"></select>
-                    <p id="voiceHintText" class="text-[11px] text-slate-400 mt-1">Ogni tutor (Eloise / Arthur) salva la propria voce separatamente.</p>
+                <div class="space-y-2">
+                    <div>
+                        <label for="ttsEngineSelect" class="block font-bold text-slate-300 mb-1">Motore Voce Tutor (Arthur uomo / Eloise donna)</label>
+                        <select id="ttsEngineSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
+                            <option value="ai" selected>✨ Voce AI Britannico (Arthur maschile reale / Eloise femminile)</option>
+                            <option value="browser">🌐 Voce Browser (Offline / usa sintesi Android)</option>
+                        </select>
+                        <p class="text-[11px] text-slate-400 mt-1">Con Voce AI, Arthur ha una voce maschile britannica vera (Charon) indipendente dal telefono.</p>
+                    </div>
+                    <div>
+                        <label id="voiceSelectLabel" for="voiceSelect" class="block font-bold text-slate-300 mb-1">Voce Browser di riserva (en-GB)</label>
+                        <select id="voiceSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none"></select>
+                        <p id="voiceHintText" class="text-[11px] text-slate-400 mt-1">Ogni tutor (Eloise / Arthur) salva la propria voce browser separatamente.</p>
+                    </div>
                 </div>
 
                 <!-- Velocità -->
@@ -517,9 +527,11 @@
         const GEMINI_MODEL = "gemini-3.5-flash-lite";
         const GEMINI_FALLBACK_MODEL = "gemini-helium";
         const GEMINI_TRANSCRIBE_MODEL = "gemini-3.5-transcribe";
+        const GEMINI_TTS_MODEL = "gemini-3.8-flash-lite-tts";
         const VALID_MODELS = ["gemini-3.5-flash-lite", "gemini-helium", "gemini-4-hydrogen"];
         const VALID_MIC_ENGINES = ["ai", "browser"];
         const VALID_MIC_LANGS = ["en-GB", "en-US"];
+        const VALID_TTS_ENGINES = ["ai", "browser"];
 
         const CEFR_LEVELS = ["B1", "B1+", "B2", "B2+", "C1"];
         const XP_THRESHOLDS = { "B1": 0, "B1+": 120, "B2": 280, "B2+": 480, "C1": 720 };
@@ -528,6 +540,8 @@
             eloise: {
                 name: "Eloise",
                 label: "Eloise • UK Tutor",
+                ttsVoice: "Kore",
+                ttsStyle: "Warm, clear British English female tutor from London with a crisp RP accent",
                 prefs: ["google uk english female", "en-gb-x-gba", "en-gb-x-gbc", "en-gb-x-gbg", "en-gb-x-fis", "female", "sonia", "libby", "kate", "serena", "hazel", "martha", "emma", "amy", "charlotte", "gba", "gbc", "gbg"],
                 greeting: "Hello! Lovely to meet you. I'm Eloise, your British English tutor. Shall we start practising at B1 level and work our way up to C1? What's on your mind today?",
                 greetingIt: "Ciao! Piacere di conoscerti. Sono Eloise, la tua tutor di inglese britannico. Iniziamo dal livello B1 per arrivare fino al C1? Di cosa vuoi parlare oggi?"
@@ -535,6 +549,8 @@
             arthur: {
                 name: "Arthur",
                 label: "Arthur • UK Tutor",
+                ttsVoice: "Charon",
+                ttsStyle: "Deep, warm, masculine British English male tutor with a rich baritone voice and crisp RP accent from London",
                 prefs: ["google uk english male", "en-gb-x-gbb", "en-gb-x-gbd", "en-gb-x-rjs", "male", "ryan", "daniel", "george", "arthur", "oliver", "alfie", "thomas", "brian", "edward", "gbb", "gbd", "rjs"],
                 greeting: "Good day! Pleasure to meet you. I'm Arthur, your British English tutor. Let's refine your grammar, sentence structure, and British pronunciation. What shall we discuss?",
                 greetingIt: "Buongiorno! Piacere di conoscerti. Sono Arthur, il tuo tutor di inglese britannico. Perfezioniamo grammatica, costruzione della frase e pronuncia UK. Di cosa parliamo?"
@@ -546,6 +562,7 @@
             level: "B1",
             scenario: "Vita quotidiana (B1)",
             aiModel: GEMINI_MODEL,
+            ttsEngine: "ai",
             micEngine: "ai",
             micLang: "en-GB",
             micAutoSend: false,
@@ -573,18 +590,26 @@
         let lipSyncTimer = null;
         let thinkingTimer = null;
         let confirmCb = null;
+        let tutorAudioEl = null;
+        let ttsRequestId = 0;
+        const ttsAudioCache = new Map();
 
         // ============================================================
         // 1. SBLOCCO AUDIO PER CHROME ANDROID (AUTOPLAY POLICY)
         // ============================================================
         function unlockAudioForAndroid() {
-            if (!state.audioUnlocked && "speechSynthesis" in window) {
-                try {
-                    const silent = new SpeechSynthesisUtterance("");
-                    silent.volume = 0;
-                    window.speechSynthesis.speak(silent);
-                    state.audioUnlocked = true;
-                } catch (e) {}
+            if (!state.audioUnlocked) {
+                if ("speechSynthesis" in window) {
+                    try {
+                        const silent = new SpeechSynthesisUtterance("");
+                        silent.volume = 0;
+                        window.speechSynthesis.speak(silent);
+                    } catch (e) {}
+                }
+                if (!tutorAudioEl) {
+                    try { tutorAudioEl = new Audio(); } catch (e) {}
+                }
+                state.audioUnlocked = true;
             }
         }
 
@@ -606,6 +631,7 @@
                         voiceRate: typeof d.voiceRate === "string" ? d.voiceRate : "1.0",
                         aiModel: VALID_MODELS.includes(d.aiModel) ? d.aiModel : GEMINI_MODEL,
                         aiModelMigratedFlashLite: !!d.aiModelMigratedFlashLite,
+                        ttsEngine: VALID_TTS_ENGINES.includes(d.ttsEngine) ? d.ttsEngine : "ai",
                         micEngine: VALID_MIC_ENGINES.includes(d.micEngine) ? d.micEngine : "ai",
                         micLang: VALID_MIC_LANGS.includes(d.micLang) ? d.micLang : "en-GB",
                         micAutoSend: typeof d.micAutoSend === "boolean" ? d.micAutoSend : false,
@@ -616,7 +642,7 @@
                     };
                 }
             } catch (e) {}
-            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", voiceRate: "1.0", aiModel: GEMINI_MODEL, aiModelMigratedFlashLite: true, micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
+            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", voiceRate: "1.0", aiModel: GEMINI_MODEL, aiModelMigratedFlashLite: true, ttsEngine: "ai", micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
         }
 
         function saveStore(data) {
@@ -637,6 +663,7 @@
                 saveStore(store);
             }
             state.aiModel = VALID_MODELS.includes(store.aiModel) ? store.aiModel : GEMINI_MODEL;
+            state.ttsEngine = VALID_TTS_ENGINES.includes(store.ttsEngine) ? store.ttsEngine : "ai";
             state.micEngine = VALID_MIC_ENGINES.includes(store.micEngine) ? store.micEngine : "ai";
             state.micLang = VALID_MIC_LANGS.includes(store.micLang) ? store.micLang : "en-GB";
             state.micAutoSend = !!store.micAutoSend;
@@ -646,6 +673,8 @@
             }
             const modelSel = document.getElementById("modelSelect");
             if (modelSel) modelSel.value = state.aiModel;
+            const ttsEngSel = document.getElementById("ttsEngineSelect");
+            if (ttsEngSel) ttsEngSel.value = state.ttsEngine;
             const micEngSel = document.getElementById("micEngineSelect");
             if (micEngSel) micEngSel.value = state.micEngine;
             const micLangSel = document.getElementById("micLangSelect");
@@ -764,12 +793,71 @@
             return { voice: list[bestIdx], idx: bestIdx, ukCount: uk.length, list };
         }
 
+        function isLikelyFemaleOrGenericVoice(voice) {
+            if (!voice || !voice.name) return true;
+            const n = voice.name.toLowerCase();
+            if (/\b(male|ryan|daniel|george|arthur|oliver|alfie|thomas|brian|edward|gbb|gbd|rjs)\b/.test(n) || n.includes("en-gb-x-gbb") || n.includes("en-gb-x-gbd") || n.includes("en-gb-x-rjs") || n.includes("uk english male")) {
+                return false;
+            }
+            return true;
+        }
+
         function getPitchForTutor(tutorId, activeVoice, store) {
+            if (tutorId === "arthur" && isLikelyFemaleOrGenericVoice(activeVoice)) {
+                return 0.62;
+            }
             const otherTutor = tutorId === "arthur" ? "eloise" : "arthur";
             const otherVoice = resolveTutorVoice(otherTutor, store).voice;
             const sameVoice = !activeVoice || !otherVoice || activeVoice.name === otherVoice.name;
             if (!sameVoice) return 1.0;
-            return tutorId === "arthur" ? 0.82 : 1.05;
+            return tutorId === "arthur" ? 0.62 : 1.05;
+        }
+
+        function extractAudioFromInteraction(data) {
+            if (!data || typeof data !== "object") return null;
+            if (data.output_audio && typeof data.output_audio.data === "string" && data.output_audio.data) {
+                return { data: data.output_audio.data, mime_type: data.output_audio.mime_type || "audio/wav" };
+            }
+            if (Array.isArray(data.steps)) {
+                for (let i = data.steps.length - 1; i >= 0; i--) {
+                    const step = data.steps[i];
+                    if (!step || step.type !== "model_output") continue;
+                    if (Array.isArray(step.content)) {
+                        for (const block of step.content) {
+                            if (block && block.type === "audio" && typeof block.data === "string" && block.data) {
+                                return { data: block.data, mime_type: block.mime_type || "audio/wav" };
+                            }
+                        }
+                    }
+                }
+            }
+            if (Array.isArray(data.outputs)) {
+                for (let i = data.outputs.length - 1; i >= 0; i--) {
+                    const out = data.outputs[i];
+                    if (out && out.type === "audio" && typeof out.data === "string" && out.data) {
+                        return { data: out.data, mime_type: out.mime_type || "audio/wav" };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function stopTutorSpeech() {
+            ttsRequestId += 1;
+            if ("speechSynthesis" in window) {
+                try { window.speechSynthesis.cancel(); } catch (_) {}
+            }
+            if (tutorAudioEl) {
+                try {
+                    tutorAudioEl.pause();
+                    tutorAudioEl.currentTime = 0;
+                } catch (_) {}
+            }
+            state.isSpeaking = false;
+            stopLipSync();
+            if (!state.isListening && !state.isThinking) {
+                setAvatarState("idle");
+            }
         }
 
         function populateVoices() {
@@ -777,7 +865,7 @@
             const lbl = document.getElementById("voiceSelectLabel");
             const hint = document.getElementById("voiceHintText");
             const tName = TUTORS[state.tutor].name;
-            if (lbl) lbl.textContent = `Voce Inglese Britannico per ${tName} (en-GB)`;
+            if (lbl) lbl.textContent = `Voce Browser di riserva per ${tName} (en-GB)`;
 
             const store = loadStore();
             const resolved = resolveTutorVoice(state.tutor, store);
@@ -786,7 +874,7 @@
             sel.innerHTML = "";
             if (list.length === 0) {
                 sel.innerHTML = `<option value="">Voce predefinita en-GB</option>`;
-                if (hint) hint.textContent = "Il telefono usa una sola voce en-GB: Arthur usa automaticamente un tono più basso.";
+                if (hint) hint.textContent = "Usata solo come riserva se la Voce AI non è disponibile.";
                 return;
             }
 
@@ -800,21 +888,20 @@
 
             if (hint) {
                 if (ukCount >= 2) {
-                    hint.textContent = `Ogni tutor salva la propria voce (${ukCount} voci UK rilevate su questo dispositivo).`;
+                    hint.textContent = `Riserva browser: ${ukCount} voci UK rilevate su questo dispositivo.`;
                 } else {
-                    hint.textContent = "Il dispositivo espone 1 sola voce UK: Arthur usa un tono più grave (puoi aggiungerne altre in Android → Sintesi vocale).";
+                    hint.textContent = "Riserva browser: 1 sola voce UK rilevata (Arthur usa tono baritono 0.62x).";
                 }
             }
         }
 
-        function speakText(text, customRate = null) {
-            unlockAudioForAndroid();
+        function speakWithBrowserTts(text, rate, reqId) {
+            if (reqId !== ttsRequestId) return;
             if (!("speechSynthesis" in window) || !text) return;
-            window.speechSynthesis.cancel();
 
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = "en-GB";
-            utter.rate = customRate !== null ? customRate : (parseFloat(document.getElementById("rateSelect").value) || 1.0);
+            utter.rate = rate;
 
             const store = loadStore();
             const vName = document.getElementById("voiceSelect").value;
@@ -822,11 +909,119 @@
             if (vObj) utter.voice = vObj;
             utter.pitch = getPitchForTutor(state.tutor, vObj, store);
 
-            utter.onstart = () => { state.isSpeaking = true; setAvatarState("speaking"); startLipSync(); };
-            utter.onend = () => { state.isSpeaking = false; stopLipSync(); if (!state.isListening && !state.isThinking) setAvatarState("idle"); };
-            utter.onerror = () => { state.isSpeaking = false; stopLipSync(); setAvatarState("idle"); };
+            utter.onstart = () => {
+                if (reqId !== ttsRequestId) return;
+                state.isSpeaking = true;
+                setAvatarState("speaking");
+                startLipSync();
+            };
+            utter.onend = () => {
+                if (reqId !== ttsRequestId) return;
+                state.isSpeaking = false;
+                stopLipSync();
+                if (!state.isListening && !state.isThinking) setAvatarState("idle");
+            };
+            utter.onerror = () => {
+                if (reqId !== ttsRequestId) return;
+                state.isSpeaking = false;
+                stopLipSync();
+                setAvatarState("idle");
+            };
 
             window.speechSynthesis.speak(utter);
+        }
+
+        async function speakWithGeminiTts(text, rate, tutorId, apiKey, reqId) {
+            const tutorCfg = TUTORS[tutorId] || TUTORS.eloise;
+            const cacheKey = `${tutorId}|${text}`;
+            let audioObj = ttsAudioCache.get(cacheKey);
+
+            if (!audioObj) {
+                const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
+                const payload = {
+                    model: GEMINI_TTS_MODEL,
+                    input: [
+                        {
+                            type: "text",
+                            text,
+                            annotations: [
+                                {
+                                    type: "speech_metadata",
+                                    style: tutorCfg.ttsStyle
+                                }
+                            ]
+                        }
+                    ],
+                    response_format: { type: "audio" },
+                    generation_config: {
+                        speech_config: [
+                            {
+                                language: "en-GB",
+                                voice: tutorCfg.ttsVoice
+                            }
+                        ]
+                    },
+                    store: false
+                };
+
+                const data = await fetchWithBackoff(url, payload, apiKey, 0, 15000);
+                if (reqId !== ttsRequestId) return;
+                audioObj = extractAudioFromInteraction(data);
+                if (!audioObj) throw new Error("Risposta audio TTS vuota.");
+
+                if (ttsAudioCache.size >= 40) {
+                    const firstKey = ttsAudioCache.keys().next().value;
+                    if (firstKey) ttsAudioCache.delete(firstKey);
+                }
+                ttsAudioCache.set(cacheKey, audioObj);
+            }
+
+            if (reqId !== ttsRequestId) return;
+            if (!tutorAudioEl) tutorAudioEl = new Audio();
+            tutorAudioEl.src = `data:${audioObj.mime_type || "audio/wav"};base64,${audioObj.data}`;
+            tutorAudioEl.playbackRate = Math.min(2.0, Math.max(0.5, rate || 1.0));
+            if ("preservesPitch" in tutorAudioEl) tutorAudioEl.preservesPitch = true;
+
+            tutorAudioEl.onplay = () => {
+                if (reqId !== ttsRequestId) return;
+                state.isSpeaking = true;
+                setAvatarState("speaking");
+                startLipSync();
+            };
+            tutorAudioEl.onended = () => {
+                if (reqId !== ttsRequestId) return;
+                state.isSpeaking = false;
+                stopLipSync();
+                if (!state.isListening && !state.isThinking) setAvatarState("idle");
+            };
+            tutorAudioEl.onerror = () => {
+                if (reqId !== ttsRequestId) return;
+                state.isSpeaking = false;
+                stopLipSync();
+                speakWithBrowserTts(text, rate, reqId);
+            };
+
+            await tutorAudioEl.play();
+        }
+
+        function speakText(text, customRate = null) {
+            unlockAudioForAndroid();
+            if (!text) return;
+            stopTutorSpeech();
+            const reqId = ttsRequestId;
+            const rate = customRate !== null ? customRate : (parseFloat(document.getElementById("rateSelect").value) || 1.0);
+            const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+
+            if (state.ttsEngine === "ai" && apiKey) {
+                speakWithGeminiTts(text, rate, state.tutor, apiKey, reqId).catch((err) => {
+                    if (reqId !== ttsRequestId) return;
+                    console.warn("TTS AI fallback a browser:", err?.message || err);
+                    speakWithBrowserTts(text, rate, reqId);
+                });
+                return;
+            }
+
+            speakWithBrowserTts(text, rate, reqId);
         }
 
         function setAvatarState(mode) {
@@ -1094,7 +1289,7 @@
                 lastInterim = "";
                 preMicText = document.getElementById("chatInput").value.trim();
                 state.isListening = true;
-                window.speechSynthesis.cancel();
+                stopTutorSpeech();
                 setAvatarState("listening");
                 document.getElementById("micBtn").classList.add("bg-rose-600", "mic-pulse");
                 document.getElementById("micBtn").classList.remove("bg-slate-800");
@@ -1220,7 +1415,7 @@
                 }
             };
 
-            window.speechSynthesis.cancel();
+            stopTutorSpeech();
             state.isListening = true;
             setAvatarState("listening");
             document.getElementById("micBtn").classList.add("bg-rose-600", "mic-pulse");
@@ -1309,11 +1504,11 @@
             unlockAudioForAndroid();
             state.autoAudio = !state.autoAudio;
             document.getElementById("quickAudioBtn").textContent = state.autoAudio ? "🔊" : "🔇";
-            if (!state.autoAudio) window.speechSynthesis.cancel();
+            if (!state.autoAudio) stopTutorSpeech();
         }
 
         function startNewSession(announce = true) {
-            window.speechSynthesis.cancel();
+            stopTutorSpeech();
             const t = TUTORS[state.tutor];
             state.messages = [{ role: "tutor", text: t.greeting, translation: t.greetingIt }];
             state.sessionAccuracies = [];
@@ -1998,7 +2193,7 @@ Frase: "${userText}"`;
             isCoachTranscribing = false;
             const btn = document.getElementById("coachMicBtn");
             if (btn) { btn.disabled = false; btn.classList.remove("mic-pulse", "bg-amber-600"); btn.classList.add("bg-rose-600"); }
-            window.speechSynthesis.cancel();
+            stopTutorSpeech();
             document.getElementById("coachModal").classList.add("hidden");
             document.getElementById("coachModal").classList.remove("flex");
         }
@@ -2071,7 +2266,7 @@ Frase: "${userText}"`;
                 }
             };
 
-            window.speechSynthesis.cancel();
+            stopTutorSpeech();
             isCoachListening = true;
             btn.classList.add("mic-pulse");
             status.textContent = "Sto registrando... tocca per analizzare";
@@ -2106,7 +2301,7 @@ Frase: "${userText}"`;
 
             coachRecognition.onstart = () => {
                 isCoachListening = true;
-                window.speechSynthesis.cancel();
+                stopTutorSpeech();
                 btn.classList.add("mic-pulse");
                 status.textContent = "Sto ascoltando...";
             };
@@ -2218,7 +2413,7 @@ Frase: "${userText}"`;
             const apiKey = localStorage.getItem(API_KEY_STORAGE) || "";
             if (!apiKey) { openSettingsModal(); return; }
 
-            window.speechSynthesis.cancel();
+            stopTutorSpeech();
             switchTab("archivio");
             document.getElementById("summaryLoadingBox").classList.remove("hidden");
             document.getElementById("lastSummaryCard").classList.add("hidden");
@@ -2385,6 +2580,10 @@ ${tr}`;
             if (modelSel) {
                 modelSel.value = VALID_MODELS.includes(store.aiModel) ? store.aiModel : GEMINI_MODEL;
             }
+            const ttsEngSel = document.getElementById("ttsEngineSelect");
+            if (ttsEngSel) {
+                ttsEngSel.value = VALID_TTS_ENGINES.includes(store.ttsEngine) ? store.ttsEngine : "ai";
+            }
             const micEngSel = document.getElementById("micEngineSelect");
             if (micEngSel) {
                 micEngSel.value = VALID_MIC_ENGINES.includes(store.micEngine) ? store.micEngine : "ai";
@@ -2420,6 +2619,11 @@ ${tr}`;
             }
             store.voiceName = "";
             store.voiceRate = document.getElementById("rateSelect").value || "1.0";
+            const ttsEngSel = document.getElementById("ttsEngineSelect");
+            if (ttsEngSel && VALID_TTS_ENGINES.includes(ttsEngSel.value)) {
+                store.ttsEngine = ttsEngSel.value;
+                state.ttsEngine = ttsEngSel.value;
+            }
             const modelSel = document.getElementById("modelSelect");
             if (modelSel && VALID_MODELS.includes(modelSel.value)) {
                 store.aiModel = modelSel.value;
