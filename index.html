@@ -400,17 +400,21 @@
                 <!-- Voce en-GB -->
                 <div class="space-y-2">
                     <div>
-                        <label for="ttsEngineSelect" class="block font-bold text-slate-300 mb-1">Motore Voce Tutor (Arthur uomo / Eloise donna)</label>
+                        <label for="ttsEngineSelect" class="block font-bold text-slate-300 mb-1">Motore Voce Tutor (Accento British reale)</label>
                         <select id="ttsEngineSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
-                            <option value="ai" selected>✨ Voce AI Britannico (Arthur maschile reale / Eloise femminile)</option>
+                            <option value="ai" selected>✨ Voce AI Studio (gemini-3.8-flash-tts • RP Britannico)</option>
                             <option value="browser">🌐 Voce Browser (Offline / usa sintesi Android)</option>
                         </select>
-                        <p class="text-[11px] text-slate-400 mt-1">Con Voce AI, Arthur ha una voce maschile britannica vera (Charon) indipendente dal telefono.</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Usa voci umane con accento BBC London marcato (con riserva automatica flash-lite).</p>
+                    </div>
+                    <div>
+                        <label id="aiVoiceSelectLabel" for="aiVoiceSelect" class="block font-bold text-slate-300 mb-1">Timbro Voce AI (Arthur)</label>
+                        <select id="aiVoiceSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none"></select>
                     </div>
                     <div>
                         <label id="voiceSelectLabel" for="voiceSelect" class="block font-bold text-slate-300 mb-1">Voce Browser di riserva (en-GB)</label>
                         <select id="voiceSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none"></select>
-                        <p id="voiceHintText" class="text-[11px] text-slate-400 mt-1">Ogni tutor (Eloise / Arthur) salva la propria voce browser separatamente.</p>
+                        <p id="voiceHintText" class="text-[11px] text-slate-400 mt-1">Usata solo se Voce AI non è disponibile o scegli Browser.</p>
                     </div>
                 </div>
 
@@ -527,7 +531,9 @@
         const GEMINI_MODEL = "gemini-3.5-flash-lite";
         const GEMINI_FALLBACK_MODEL = "gemini-helium";
         const GEMINI_TRANSCRIBE_MODEL = "gemini-3.5-transcribe";
+        const GEMINI_TTS_PRO_MODEL = "gemini-3.8-flash-tts";
         const GEMINI_TTS_MODEL = "gemini-3.8-flash-lite-tts";
+        const SILENT_WAV_DATA_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
         const VALID_MODELS = ["gemini-3.5-flash-lite", "gemini-helium", "gemini-4-hydrogen"];
         const VALID_MIC_ENGINES = ["ai", "browser"];
         const VALID_MIC_LANGS = ["en-GB", "en-US"];
@@ -541,7 +547,11 @@
                 name: "Eloise",
                 label: "Eloise • UK Tutor",
                 ttsVoice: "Kore",
-                ttsStyle: "Warm, clear British English female tutor from London with a crisp RP accent",
+                ttsVoiceOptions: [
+                    { value: "Kore", label: "Kore — Nitida ed elegante (Consigliata)" },
+                    { value: "Zephyr", label: "Zephyr — Morbida e naturale" }
+                ],
+                ttsStyle: "Adult British woman from London with a warm, expressive, genuinely human voice. Speak with a strong, unmistakable British Received Pronunciation (BBC London) accent: non-rhotic British R, crisp aspirated T consonants, rounded British vowels, and lively natural conversational cadence—never American, never robotic.",
                 prefs: ["google uk english female", "en-gb-x-gba", "en-gb-x-gbc", "en-gb-x-gbg", "en-gb-x-fis", "female", "sonia", "libby", "kate", "serena", "hazel", "martha", "emma", "amy", "charlotte", "gba", "gbc", "gbg"],
                 greeting: "Hello! Lovely to meet you. I'm Eloise, your British English tutor. Shall we start practising at B1 level and work our way up to C1? What's on your mind today?",
                 greetingIt: "Ciao! Piacere di conoscerti. Sono Eloise, la tua tutor di inglese britannico. Iniziamo dal livello B1 per arrivare fino al C1? Di cosa vuoi parlare oggi?"
@@ -549,8 +559,13 @@
             arthur: {
                 name: "Arthur",
                 label: "Arthur • UK Tutor",
-                ttsVoice: "Charon",
-                ttsStyle: "Deep, warm, masculine British English male tutor with a rich baritone voice and crisp RP accent from London",
+                ttsVoice: "Fenrir",
+                ttsVoiceOptions: [
+                    { value: "Fenrir", label: "Fenrir — Profonda, matura e maschile (Consigliata)" },
+                    { value: "Charon", label: "Charon — Calda, baritonale e pacata" },
+                    { value: "Puck", label: "Puck — Maschile giovane e dinamica" }
+                ],
+                ttsStyle: "Adult British gentleman from London with a deep, rich, resonant, genuinely human baritone male voice. Speak with a strong, unmistakable British Received Pronunciation (classic BBC London) accent: non-rhotic British R, crisp aspirated T consonants, rounded British vowels, and relaxed confident conversational cadence—never American, never robotic, never feminine.",
                 prefs: ["google uk english male", "en-gb-x-gbb", "en-gb-x-gbd", "en-gb-x-rjs", "male", "ryan", "daniel", "george", "arthur", "oliver", "alfie", "thomas", "brian", "edward", "gbb", "gbd", "rjs"],
                 greeting: "Good day! Pleasure to meet you. I'm Arthur, your British English tutor. Let's refine your grammar, sentence structure, and British pronunciation. What shall we discuss?",
                 greetingIt: "Buongiorno! Piacere di conoscerti. Sono Arthur, il tuo tutor di inglese britannico. Perfezioniamo grammatica, costruzione della frase e pronuncia UK. Di cosa parliamo?"
@@ -606,9 +621,23 @@
                         window.speechSynthesis.speak(silent);
                     } catch (e) {}
                 }
-                if (!tutorAudioEl) {
-                    try { tutorAudioEl = new Audio(); } catch (e) {}
-                }
+                try {
+                    if (!tutorAudioEl) tutorAudioEl = new Audio();
+                    tutorAudioEl.muted = true;
+                    tutorAudioEl.src = SILENT_WAV_DATA_URI;
+                    const p = tutorAudioEl.play();
+                    if (p && typeof p.then === "function") {
+                        p.then(() => {
+                            tutorAudioEl.pause();
+                            tutorAudioEl.currentTime = 0;
+                            tutorAudioEl.muted = false;
+                        }).catch(() => {
+                            tutorAudioEl.muted = false;
+                        });
+                    } else {
+                        tutorAudioEl.muted = false;
+                    }
+                } catch (e) {}
                 state.audioUnlocked = true;
             }
         }
@@ -628,6 +657,8 @@
                         voiceName: typeof d.voiceName === "string" ? d.voiceName : "",
                         voiceNameEloise: typeof d.voiceNameEloise === "string" ? d.voiceNameEloise : (typeof d.voiceName === "string" ? d.voiceName : ""),
                         voiceNameArthur: typeof d.voiceNameArthur === "string" ? d.voiceNameArthur : "",
+                        aiVoiceEloise: typeof d.aiVoiceEloise === "string" ? d.aiVoiceEloise : "Kore",
+                        aiVoiceArthur: typeof d.aiVoiceArthur === "string" ? d.aiVoiceArthur : "Fenrir",
                         voiceRate: typeof d.voiceRate === "string" ? d.voiceRate : "1.0",
                         aiModel: VALID_MODELS.includes(d.aiModel) ? d.aiModel : GEMINI_MODEL,
                         aiModelMigratedFlashLite: !!d.aiModelMigratedFlashLite,
@@ -642,7 +673,7 @@
                     };
                 }
             } catch (e) {}
-            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", voiceRate: "1.0", aiModel: GEMINI_MODEL, aiModelMigratedFlashLite: true, ttsEngine: "ai", micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
+            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", aiVoiceEloise: "Kore", aiVoiceArthur: "Fenrir", voiceRate: "1.0", aiModel: GEMINI_MODEL, aiModelMigratedFlashLite: true, ttsEngine: "ai", micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null };
         }
 
         function saveStore(data) {
@@ -804,13 +835,32 @@
 
         function getPitchForTutor(tutorId, activeVoice, store) {
             if (tutorId === "arthur" && isLikelyFemaleOrGenericVoice(activeVoice)) {
-                return 0.62;
+                return 0.82;
             }
             const otherTutor = tutorId === "arthur" ? "eloise" : "arthur";
             const otherVoice = resolveTutorVoice(otherTutor, store).voice;
             const sameVoice = !activeVoice || !otherVoice || activeVoice.name === otherVoice.name;
             if (!sameVoice) return 1.0;
-            return tutorId === "arthur" ? 0.62 : 1.05;
+            return tutorId === "arthur" ? 0.82 : 1.04;
+        }
+
+        function getSelectedAiVoiceForTutor(tutorId, store) {
+            const cfg = TUTORS[tutorId] || TUTORS.eloise;
+            const saved = tutorId === "arthur" ? store.aiVoiceArthur : store.aiVoiceEloise;
+            const valid = cfg.ttsVoiceOptions.some(o => o.value === saved);
+            return valid ? saved : cfg.ttsVoice;
+        }
+
+        function populateAiVoiceOptions(tutorId, store) {
+            const sel = document.getElementById("aiVoiceSelect");
+            const lbl = document.getElementById("aiVoiceSelectLabel");
+            if (!sel) return;
+            const cfg = TUTORS[tutorId] || TUTORS.eloise;
+            if (lbl) lbl.textContent = `Timbro Voce AI per ${cfg.name}`;
+            const current = getSelectedAiVoiceForTutor(tutorId, store);
+            sel.innerHTML = cfg.ttsVoiceOptions.map(o =>
+                `<option value="${o.value}"${o.value === current ? " selected" : ""}>${escapeHtml(o.label)}</option>`
+            ).join("");
         }
 
         function extractAudioFromInteraction(data) {
@@ -868,6 +918,7 @@
             if (lbl) lbl.textContent = `Voce Browser di riserva per ${tName} (en-GB)`;
 
             const store = loadStore();
+            populateAiVoiceOptions(state.tutor, store);
             const resolved = resolveTutorVoice(state.tutor, store);
             const { list, ukCount } = resolved;
 
@@ -890,7 +941,7 @@
                 if (ukCount >= 2) {
                     hint.textContent = `Riserva browser: ${ukCount} voci UK rilevate su questo dispositivo.`;
                 } else {
-                    hint.textContent = "Riserva browser: 1 sola voce UK rilevata (Arthur usa tono baritono 0.62x).";
+                    hint.textContent = "Riserva browser: 1 sola voce UK rilevata (Arthur usa tono più grave 0.82x).";
                 }
             }
         }
@@ -931,14 +982,45 @@
             window.speechSynthesis.speak(utter);
         }
 
-        async function speakWithGeminiTts(text, rate, tutorId, apiKey, reqId) {
+        async function speakWithGeminiTts(text, rate, tutorId, apiKey, reqId, overrideVoice = "") {
             const tutorCfg = TUTORS[tutorId] || TUTORS.eloise;
-            const cacheKey = `${tutorId}|${text}`;
+            const store = loadStore();
+            const selectedVoice = overrideVoice || getSelectedAiVoiceForTutor(tutorId, store);
+            const cacheKey = `${tutorId}|${selectedVoice}|${text}`;
             let audioObj = ttsAudioCache.get(cacheKey);
 
             if (!audioObj) {
                 const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
-                const payload = {
+                const proPayload = {
+                    model: GEMINI_TTS_PRO_MODEL,
+                    input: [
+                        {
+                            type: "text",
+                            text: `${tutorCfg.name}: ${text}`,
+                            annotations: [
+                                {
+                                    type: "speech_metadata",
+                                    speaker: tutorCfg.name,
+                                    style: tutorCfg.ttsStyle
+                                }
+                            ]
+                        }
+                    ],
+                    response_format: { type: "audio" },
+                    generation_config: {
+                        speech_config: {
+                            speakers: [
+                                {
+                                    speaker: tutorCfg.name,
+                                    voice: selectedVoice
+                                }
+                            ]
+                        }
+                    },
+                    store: false
+                };
+
+                const litePayload = {
                     model: GEMINI_TTS_MODEL,
                     input: [
                         {
@@ -957,17 +1039,32 @@
                         speech_config: [
                             {
                                 language: "en-GB",
-                                voice: tutorCfg.ttsVoice
+                                voice: selectedVoice
                             }
                         ]
                     },
                     store: false
                 };
 
-                const data = await fetchWithBackoff(url, payload, apiKey, 0, 15000);
-                if (reqId !== ttsRequestId) return;
-                audioObj = extractAudioFromInteraction(data);
-                if (!audioObj) throw new Error("Risposta audio TTS vuota.");
+                let data = null;
+                let lastErr = null;
+                for (const payload of [proPayload, litePayload]) {
+                    try {
+                        data = await fetchWithBackoff(url, payload, apiKey, 0, payload.model === GEMINI_TTS_PRO_MODEL ? 12000 : 15000);
+                        if (reqId !== ttsRequestId) return;
+                        audioObj = extractAudioFromInteraction(data);
+                        if (audioObj) {
+                            lastErr = null;
+                            break;
+                        }
+                        lastErr = new Error(`Risposta audio vuota (${payload.model}).`);
+                    } catch (err) {
+                        lastErr = err;
+                        if (reqId !== ttsRequestId) return;
+                    }
+                }
+
+                if (!audioObj) throw lastErr || new Error("Voce AI non disponibile.");
 
                 if (ttsAudioCache.size >= 40) {
                     const firstKey = ttsAudioCache.keys().next().value;
@@ -978,6 +1075,7 @@
 
             if (reqId !== ttsRequestId) return;
             if (!tutorAudioEl) tutorAudioEl = new Audio();
+            tutorAudioEl.muted = false;
             tutorAudioEl.src = `data:${audioObj.mime_type || "audio/wav"};base64,${audioObj.data}`;
             tutorAudioEl.playbackRate = Math.min(2.0, Math.max(0.5, rate || 1.0));
             if ("preservesPitch" in tutorAudioEl) tutorAudioEl.preservesPitch = true;
@@ -998,24 +1096,29 @@
                 if (reqId !== ttsRequestId) return;
                 state.isSpeaking = false;
                 stopLipSync();
+                showToast("Errore riproduzione audio AI, uso voce browser.", "info");
                 speakWithBrowserTts(text, rate, reqId);
             };
 
             await tutorAudioEl.play();
         }
 
-        function speakText(text, customRate = null) {
+        function speakText(text, customRate = null, opts = null) {
             unlockAudioForAndroid();
             if (!text) return;
             stopTutorSpeech();
             const reqId = ttsRequestId;
             const rate = customRate !== null ? customRate : (parseFloat(document.getElementById("rateSelect").value) || 1.0);
             const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+            const engine = (opts && opts.engine) || state.ttsEngine;
+            const overrideVoice = (opts && opts.aiVoice) || "";
 
-            if (state.ttsEngine === "ai" && apiKey) {
-                speakWithGeminiTts(text, rate, state.tutor, apiKey, reqId).catch((err) => {
+            if (engine === "ai" && apiKey) {
+                speakWithGeminiTts(text, rate, state.tutor, apiKey, reqId, overrideVoice).catch((err) => {
                     if (reqId !== ttsRequestId) return;
+                    const reason = err?.status || (err?.name === "NotAllowedError" ? "tocca lo schermo" : "errore");
                     console.warn("TTS AI fallback a browser:", err?.message || err);
+                    showToast(`Voce AI (${reason}): uso voce browser di riserva`, "info");
                     speakWithBrowserTts(text, rate, reqId);
                 });
                 return;
@@ -2624,6 +2727,11 @@ ${tr}`;
                 store.ttsEngine = ttsEngSel.value;
                 state.ttsEngine = ttsEngSel.value;
             }
+            const aiVoiceSel = document.getElementById("aiVoiceSelect");
+            if (aiVoiceSel && aiVoiceSel.value) {
+                if (state.tutor === "arthur") store.aiVoiceArthur = aiVoiceSel.value;
+                else store.aiVoiceEloise = aiVoiceSel.value;
+            }
             const modelSel = document.getElementById("modelSelect");
             if (modelSel && VALID_MODELS.includes(modelSel.value)) {
                 store.aiModel = modelSel.value;
@@ -2653,7 +2761,14 @@ ${tr}`;
 
         function testSelectedVoice() {
             const name = TUTORS[state.tutor].name;
-            speakText(`Hello! I'm ${name}, your British English tutor voice.`, null);
+            const ttsSel = document.getElementById("ttsEngineSelect");
+            const aiVoiceSel = document.getElementById("aiVoiceSelect");
+            const previewEngine = ttsSel && VALID_TTS_ENGINES.includes(ttsSel.value) ? ttsSel.value : state.ttsEngine;
+            const previewAiVoice = aiVoiceSel && aiVoiceSel.value ? aiVoiceSel.value : "";
+            const sample = state.tutor === "arthur"
+                ? `Good afternoon! I'm Arthur, your British English tutor from London. Shall we practise a spot of proper English today?`
+                : `Hello there! I'm Eloise, your British English tutor from London. Lovely to practise proper English with you today!`;
+            speakText(sample, null, { engine: previewEngine, aiVoice: previewAiVoice });
         }
 
         function exportBackupJSON() {
