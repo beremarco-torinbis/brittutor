@@ -550,6 +550,8 @@
                         xp: d.xp || 0,
                         level: d.level || "B1",
                         tutor: d.tutor || "eloise",
+                        voiceName: typeof d.voiceName === "string" ? d.voiceName : "",
+                        voiceRate: typeof d.voiceRate === "string" ? d.voiceRate : "1.0",
                         lessons: Array.isArray(d.lessons) ? d.lessons : [],
                         phrases: Array.isArray(d.phrases) ? d.phrases : [],
                         vocab: Array.isArray(d.vocab) ? d.vocab : [],
@@ -557,7 +559,7 @@
                     };
                 }
             } catch (e) {}
-            return { xp: 0, level: "B1", tutor: "eloise", lessons: [], phrases: [], vocab: [], lastSummary: null };
+            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceRate: "1.0", lessons: [], phrases: [], vocab: [], lastSummary: null };
         }
 
         function saveStore(data) {
@@ -573,6 +575,9 @@
             state.tutor = store.tutor;
             state.level = store.level;
             document.getElementById("levelSelect").value = state.level;
+            if (store.voiceRate) {
+                document.getElementById("rateSelect").value = store.voiceRate;
+            }
 
             initVoices();
             initSpeechRecognition();
@@ -626,6 +631,9 @@
 
             document.getElementById("tutorNameLabel").textContent = TUTORS[id].label;
             populateVoices();
+            if (!state.isListening && !state.isThinking && !state.isSpeaking) {
+                setAvatarState("idle");
+            }
             if (announce) showToast(`Assistente attivo: ${TUTORS[id].name}`, "info");
         }
 
@@ -651,11 +659,17 @@
                 return;
             }
 
+            const store = loadStore();
             const prefs = TUTORS[state.tutor].prefs;
             let bestIdx = 0;
-            for (let i = 0; i < list.length; i++) {
-                const n = list[i].name.toLowerCase();
-                if (prefs.some(p => n.includes(p))) { bestIdx = i; break; }
+            const savedIdx = store.voiceName ? list.findIndex(v => v.name === store.voiceName) : -1;
+            if (savedIdx >= 0) {
+                bestIdx = savedIdx;
+            } else {
+                for (let i = 0; i < list.length; i++) {
+                    const n = list[i].name.toLowerCase();
+                    if (prefs.some(p => n.includes(p))) { bestIdx = i; break; }
+                }
             }
 
             list.forEach((v, idx) => {
@@ -717,7 +731,7 @@
                 m1.classList.remove("hidden");
             } else {
                 dot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
-                txt.textContent = "Pronta ad ascoltarti (en-GB)";
+                txt.textContent = state.tutor === "arthur" ? "Pronto ad ascoltarti (en-GB)" : "Pronta ad ascoltarti (en-GB)";
                 mIdle.classList.remove("hidden");
             }
         }
@@ -928,10 +942,6 @@
                 state.isThinking = false;
                 document.getElementById("sendBtn").disabled = false;
             }
-        }
-
-        function getGeminiEndpoint() {
-            return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
         }
 
         async function fetchWithTimeout(url, options, timeoutMs = 30000) {
@@ -1304,8 +1314,8 @@ Frase: "${userText}"`;
             }
 
             if (open.register && isFeatureLoaded(a, "register")) {
-                const encSpoken = encodeURIComponent(a.spoken_uk || "");
-                const encWritten = encodeURIComponent(a.written_uk || "");
+                const encSpoken = encodeAttr(a.spoken_uk || "");
+                const encWritten = encodeAttr(a.written_uk || "");
                 panels.push(`
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
@@ -1333,7 +1343,7 @@ Frase: "${userText}"`;
             }
 
             if (open.pronunciation && isFeatureLoaded(a, "pronunciation")) {
-                const encOrig = encodeURIComponent(msg.text || "");
+                const encOrig = encodeAttr(msg.text || "");
                 const notes = (a.pronunciation_notes || []).map(p => `
                     <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2">
                         <div class="min-w-0">
@@ -1342,8 +1352,8 @@ Frase: "${userText}"`;
                             <p class="text-[11px] text-slate-400">${escapeHtml(p.tip_it)}</p>
                         </div>
                         <div class="flex gap-1 shrink-0">
-                            <button onclick="speakEncoded('${encodeURIComponent(p.word)}', 0.85)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">🔊</button>
-                            <button onclick="openCoachEncoded('${encodeURIComponent(p.word)}','${encodeURIComponent(p.ipa)}','${encodeURIComponent(p.tip_it)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                            <button onclick="speakEncoded('${encodeAttr(p.word)}', 0.85)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">🔊</button>
+                            <button onclick="openCoachEncoded('${encodeAttr(p.word)}','${encodeAttr(p.ipa)}','${encodeAttr(p.tip_it)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
                         </div>
                     </div>
                 `).join("");
@@ -1365,7 +1375,7 @@ Frase: "${userText}"`;
                             <p class="text-[11px] text-slate-300">${escapeHtml(v.meaning_it)}</p>
                             ${v.example ? `<p class="text-[11px] text-slate-400 italic mt-0.5">"${escapeHtml(v.example)}"</p>` : ""}
                         </div>
-                        <button onclick="speakEncoded('${encodeURIComponent(v.term)}', 1.0)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">🔊</button>
+                        <button onclick="speakEncoded('${encodeAttr(v.term)}', 1.0)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">🔊</button>
                     </div>
                 `).join("");
                 panels.push(vocabHtml || `<div class="text-slate-400 text-xs">Nessun upgrade suggerito per questa frase.</div>`);
@@ -1406,8 +1416,8 @@ Frase: "${userText}"`;
             }
 
             if (item.spoken_uk || item.written_uk) {
-                const encSpoken = encodeURIComponent(item.spoken_uk || "");
-                const encWritten = encodeURIComponent(item.written_uk || "");
+                const encSpoken = encodeAttr(item.spoken_uk || "");
+                const encWritten = encodeAttr(item.written_uk || "");
                 sections.push(`
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
@@ -1442,7 +1452,7 @@ Frase: "${userText}"`;
                             <span class="font-mono text-rose-400 ml-1">${escapeHtml(p.ipa)}</span>
                             <p class="text-[11px] text-slate-400">${escapeHtml(p.tip_it)}</p>
                         </div>
-                        <button onclick="openCoachEncoded('${encodeURIComponent(p.word)}','${encodeURIComponent(p.ipa)}','${encodeURIComponent(p.tip_it)}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                        <button onclick="openCoachEncoded('${encodeAttr(p.word)}','${encodeAttr(p.ipa)}','${encodeAttr(p.tip_it)}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
                     </div>
                 `).join("")}</div>`);
             }
@@ -1456,7 +1466,7 @@ Frase: "${userText}"`;
                             <span class="font-mono text-[11px] text-rose-300 ml-1">${escapeHtml(v.ipa || "")}</span>
                             <p class="text-[11px] text-slate-300">${escapeHtml(v.meaning_it)}</p>
                         </div>
-                        <button onclick="speakEncoded('${encodeURIComponent(v.term)}', 1.0)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">🔊</button>
+                        <button onclick="speakEncoded('${encodeAttr(v.term)}', 1.0)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">🔊</button>
                     </div>
                 `).join("")}</div>`);
             }
@@ -1532,7 +1542,13 @@ Frase: "${userText}"`;
             coachRecognition.onresult = (e) => evaluatePronunciation(coachTarget.text, e.results[0][0].transcript);
             coachRecognition.onerror = () => { status.textContent = "Non ho sentito bene. Riprova!"; };
             coachRecognition.onend = () => { isCoachListening = false; btn.classList.remove("mic-pulse"); };
-            coachRecognition.start();
+            try {
+                coachRecognition.start();
+            } catch (err) {
+                isCoachListening = false;
+                btn.classList.remove("mic-pulse");
+                status.textContent = "Tocca di nuovo il microfono per riprovare.";
+            }
         }
 
         function evaluatePronunciation(target, heard) {
@@ -1669,7 +1685,7 @@ ${tr}`;
                 showToast("Lezione salvata nei progressi!", "success");
             } catch (e) {
                 document.getElementById("summaryLoadingBox").classList.add("hidden");
-                showToast("Errore durante il riepilogo.", "error");
+                showToast(`Errore riepilogo: ${e && e.message ? e.message : "riprova"}`, "error");
             }
         }
 
@@ -1766,8 +1782,8 @@ ${tr}`;
                             <p class="text-[11px] text-slate-400">${escapeHtml(v.meaning_it)}</p>
                         </div>
                         <div class="flex gap-1 shrink-0">
-                            <button onclick="speakEncoded('${encodeURIComponent(v.term)}', 1.0)" class="w-9 h-9 rounded-lg bg-slate-800 text-xs">🔊</button>
-                            <button onclick="openCoachEncoded('${encodeURIComponent(v.term)}','${encodeURIComponent(v.ipa || "")}','Ripeti con accento UK.')" class="w-9 h-9 rounded-lg bg-rose-600 text-xs">🎯</button>
+                            <button onclick="speakEncoded('${encodeAttr(v.term)}', 1.0)" class="w-9 h-9 rounded-lg bg-slate-800 text-xs">🔊</button>
+                            <button onclick="openCoachEncoded('${encodeAttr(v.term)}','${encodeAttr(v.ipa || "")}','Ripeti con accento UK.')" class="w-9 h-9 rounded-lg bg-rose-600 text-xs">🎯</button>
                         </div>
                     </div>
                 `).join("");
@@ -1790,6 +1806,11 @@ ${tr}`;
         // 11. IMPOSTAZIONI, BACKUP, MODAL & UTILITY
         // ============================================================
         function openSettingsModal() {
+            const store = loadStore();
+            if (store.voiceRate) {
+                document.getElementById("rateSelect").value = store.voiceRate;
+            }
+            populateVoices();
             document.getElementById("apiKeyInput").value = localStorage.getItem(API_KEY_STORAGE) || "";
             document.getElementById("settingsModal").classList.remove("hidden");
             document.getElementById("settingsModal").classList.add("flex");
@@ -1803,6 +1824,10 @@ ${tr}`;
         function saveSettings() {
             const key = document.getElementById("apiKeyInput").value.trim();
             localStorage.setItem(API_KEY_STORAGE, key);
+            const store = loadStore();
+            store.voiceName = document.getElementById("voiceSelect").value || "";
+            store.voiceRate = document.getElementById("rateSelect").value || "1.0";
+            saveStore(store);
             closeSettingsModal();
             showToast("Impostazioni salvate!", "success");
         }
@@ -1880,6 +1905,10 @@ ${tr}`;
         function escapeHtml(str) {
             if (str === null || str === undefined) return "";
             return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        function encodeAttr(str) {
+            return encodeURIComponent(str === null || str === undefined ? "" : String(str)).replace(/'/g, "%27");
         }
     </script>
 </body>
