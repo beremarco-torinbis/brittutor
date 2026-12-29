@@ -996,25 +996,70 @@
             throw new Error("Risposta non in formato JSON valido.");
         }
 
+        function extractTextFromInteraction(data) {
+            if (!data || typeof data !== "object") return "";
+            if (typeof data.output_text === "string" && data.output_text.trim()) {
+                return data.output_text;
+            }
+            let txt = "";
+            if (Array.isArray(data.steps)) {
+                for (const step of data.steps) {
+                    if (!step || step.type !== "model_output") continue;
+                    if (typeof step.text === "string") {
+                        txt += step.text;
+                    } else if (Array.isArray(step.content)) {
+                        for (const block of step.content) {
+                            if (block && block.type === "text" && typeof block.text === "string") {
+                                txt += block.text;
+                            } else if (typeof block === "string") {
+                                txt += block;
+                            }
+                        }
+                    } else if (typeof step.content === "string") {
+                        txt += step.content;
+                    } else if (step.content && Array.isArray(step.content.parts)) {
+                        txt += step.content.parts.map(p => (p && typeof p.text === "string" ? p.text : "")).join("");
+                    }
+                }
+            }
+            if (!txt && Array.isArray(data.outputs)) {
+                for (const out of data.outputs) {
+                    if (!out || out.type === "thought") continue;
+                    if (typeof out.text === "string") {
+                        txt += out.text;
+                    } else if (Array.isArray(out.content)) {
+                        for (const block of out.content) {
+                            if (block && block.type === "text" && typeof block.text === "string") {
+                                txt += block.text;
+                            } else if (typeof block === "string") {
+                                txt += block;
+                            }
+                        }
+                    } else if (out.content && Array.isArray(out.content.parts)) {
+                        txt += out.content.parts.map(p => (p && typeof p.text === "string" ? p.text : "")).join("");
+                    } else if (typeof out.content === "string") {
+                        txt += out.content;
+                    }
+                }
+            }
+            if (!txt && data.candidates?.[0]?.content?.parts) {
+                txt = data.candidates[0].content.parts.map(p => (p && typeof p.text === "string" ? p.text : "")).join("");
+            }
+            return txt.trim();
+        }
+
         async function callInteractionsFallback(promptText, apiKey) {
             const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
             const data = await fetchWithBackoff(url, {
                 model: GEMINI_MODEL,
                 input: promptText
             }, apiKey, 1);
-            let txt = "";
-            if (Array.isArray(data.outputs)) {
-                for (const out of data.outputs) {
-                    if (out && typeof out.text === "string") txt += out.text;
-                    else if (out && out.content && Array.isArray(out.content.parts)) {
-                        txt += out.content.parts.map(p => p.text || "").join("");
-                    }
-                }
+            const txt = extractTextFromInteraction(data);
+            if (!txt) {
+                const keys = data && typeof data === "object" ? Object.keys(data).join(", ") : typeof data;
+                const statusInfo = data && data.status ? ` (status: ${data.status})` : "";
+                throw new Error(`Risposta vuota da /v1beta/interactions${statusInfo} [chiavi: ${keys || "nessuna"}]`);
             }
-            if (!txt && data.candidates?.[0]?.content?.parts?.[0]?.text) {
-                txt = data.candidates[0].content.parts[0].text;
-            }
-            if (!txt) throw new Error("Risposta vuota da /v1beta/interactions");
             return extractJsonFromText(txt);
         }
 

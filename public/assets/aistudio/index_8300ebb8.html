@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <!-- Ottimizzazione Viewport & Tastiera Virtuale Chrome Android -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+    
+    <!-- Meta Tag PWA per installazione su Schermata Home -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    <title>BritTutor AI</title>
+
+    <!-- Icona SVG inline per Favicon e Schermata Home -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230f172a'/%3E%3Ccircle cx='50' cy='50' r='36' fill='%23e11d48' opacity='0.2'/%3E%3Ctext x='50' y='64' font-size='48' text-anchor='middle'%3E🇬🇧%3C/text%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        html, body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            height: 100dvh;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior-y: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Scrollbar sottile */
+        .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+
+        /* Animazioni Avatar */
+        @keyframes breathe {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-2px); }
+        }
+        .avatar-breathe { animation: breathe 3.8s ease-in-out infinite; }
+
+        @keyframes blink {
+            0%, 94%, 100% { transform: scaleY(1); }
+            97% { transform: scaleY(0.08); }
+        }
+        .avatar-eye {
+            transform-origin: center;
+            transform-box: fill-box;
+            animation: blink 4.2s infinite;
+        }
+
+        @keyframes waveBar {
+            0%, 100% { transform: scaleY(0.25); }
+            50% { transform: scaleY(1); }
+        }
+        .wave-bar {
+            transform-origin: center;
+            animation: waveBar 0.65s ease-in-out infinite;
+        }
+        .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            75% { transform: scale(1.25); opacity: 0; }
+            100% { transform: scale(1.25); opacity: 0; }
+        }
+        .mic-pulse::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 9999px;
+            background-color: #e11d48;
+            animation: pulseRing 1.3s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body class="flex flex-col bg-slate-950 text-slate-100 select-none">
+
+    <!-- ==================== HEADER COMPATTO ==================== -->
+    <header class="shrink-0 bg-slate-900 border-b border-slate-800 px-3 py-2 z-20">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+            <!-- Brand + Livello XP -->
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-rose-600/20 border border-rose-500/30 flex items-center justify-center text-lg shrink-0">🇬🇧</div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-sm font-extrabold tracking-tight text-white truncate">BritTutor AI</h1>
+                        <span id="headerLevelBadge" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">B1</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <div class="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="headerXpBar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 10%"></div>
+                        </div>
+                        <span id="headerXpText" class="text-[10px] text-slate-400 font-medium">0 XP</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toggle Eloise / Arthur + Ingranaggio Impostazioni -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800">
+                    <button id="btnEloise" onclick="selectTutor('eloise')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-rose-600 text-white min-h-[34px]">Eloise</button>
+                    <button id="btnArthur" onclick="selectTutor('arthur')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition min-h-[34px]">Arthur</button>
+                </div>
+                <button onclick="openSettingsModal()" aria-label="Impostazioni" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-base transition">
+                    ⚙️
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== AREA PRINCIPALE (FLEX-1) ==================== -->
+    <main class="flex-1 min-h-0 relative max-w-4xl w-full mx-auto flex flex-col">
+
+        <!-- ========================================================= -->
+        <!-- SCHEDA 1: LEZIONE LIVE                                    -->
+        <!-- ========================================================= -->
+        <section id="tab-lezione" class="flex-1 min-h-0 flex flex-col">
+            <!-- Barra Rapida QCER + Scenario + Termina -->
+            <div class="shrink-0 bg-slate-900/70 border-b border-slate-800/80 px-3 py-2 flex items-center gap-2 overflow-x-auto custom-scroll">
+                <select id="levelSelect" onchange="onLevelChange()" class="bg-slate-800 border border-slate-700 text-slate-100 text-xs font-semibold rounded-lg px-2 py-1.5 min-h-[36px] focus:outline-none focus:ring-1 focus:ring-rose-500">
+                    <option value="B1" selected>B1 Preliminary</option>
+                    <option value="B1+">B1+ Bridge</option>
+                    <option value="B2">B2 First</option>
+                    <option value="B2+">B2+ Upper</option>
+                    <option value="C1">C1 Advanced</option>
+                </select>
+                <select id="scenarioSelect" onchange="onScenarioChange()" class="flex-1 min-w-[130px] bg-slate-800 border border-slate-700 text-slate-100 text-xs font-medium rounded-lg px-2 py-1.5 min-h-[36px] focus:outline-none focus:ring-1 focus:ring-rose-500">
+                    <option value="Vita quotidiana (B1)">☕ Vita quotidiana</option>
+                    <option value="Colloquio e Lavoro a Londra">💼 Colloquio / Lavoro</option>
+                    <option value="Dibattito e Opinioni (B2 First)">💬 Dibattito B2</option>
+                    <option value="Writing e Registro Formale (C1 Advanced)">✍️ Registro Formale C1</option>
+                </select>
+                <button onclick="finishAndSummarizeLesson()" class="shrink-0 px-3 py-1.5 min-h-[36px] rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow-sm">
+                    🎓 Riepiloga
+                </button>
+            </div>
+
+            <!-- Strip Videochiamata Tutor Compatta (mobile-friendly) -->
+            <div class="shrink-0 bg-slate-900/90 border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <!-- Mini Video Box SVG -->
+                    <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-gradient-to-b from-slate-800 to-slate-950 border border-slate-700 shrink-0 flex items-end justify-center">
+                        <!-- Avatar Eloise -->
+                        <svg id="svgEloise" viewBox="0 0 120 120" class="w-full h-full">
+                            <g class="avatar-breathe">
+                                <path d="M26 54 C24 26, 38 14, 60 14 C82 14, 96 26, 94 54 C96 78, 92 98, 86 108 L34 108 C28 98, 24 78, 26 54 Z" fill="#4A2C20"/>
+                                <path d="M18 120 C20 92, 36 84, 60 84 C84 84, 100 92, 102 120 Z" fill="#e11d48"/>
+                                <path d="M46 84 L60 108 L74 84 Z" fill="#f8fafc"/>
+                                <rect x="52" y="68" width="16" height="20" rx="7" fill="#f5cbb0"/>
+                                <rect x="36" y="24" width="48" height="54" rx="24" fill="#f9d6be"/>
+                                <path d="M34 48 C36 24, 48 16, 62 16 C78 16, 86 26, 84 48 C78 36, 68 30, 56 30 C44 30, 38 38, 34 48 Z" fill="#5b3627"/>
+                                <g class="avatar-eye">
+                                    <circle cx="49" cy="48" r="3.5" fill="#fff"/>
+                                    <circle cx="49" cy="48" r="2" fill="#0f172a"/>
+                                </g>
+                                <g class="avatar-eye">
+                                    <circle cx="71" cy="48" r="3.5" fill="#fff"/>
+                                    <circle cx="71" cy="48" r="2" fill="#0f172a"/>
+                                </g>
+                                <!-- Bocca Eloise -->
+                                <path id="eloiseMouthIdle" d="M53 64 Q60 70 67 64" stroke="#be123c" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+                                <ellipse id="eloiseMouthSpeak1" cx="60" cy="66" rx="5.5" ry="3" fill="#9f1239" class="hidden"/>
+                                <ellipse id="eloiseMouthSpeak2" cx="60" cy="66" rx="6.5" ry="5" fill="#9f1239" class="hidden"/>
+                                <path id="eloiseMouthThink" d="M55 66 Q60 64 65 66" stroke="#be123c" stroke-width="2" stroke-linecap="round" fill="none" class="hidden"/>
+                            </g>
+                        </svg>
+
+                        <!-- Avatar Arthur -->
+                        <svg id="svgArthur" viewBox="0 0 120 120" class="hidden w-full h-full">
+                            <g class="avatar-breathe">
+                                <path d="M16 120 C18 92, 34 84, 60 84 C86 84, 102 92, 104 120 Z" fill="#1e3a8a"/>
+                                <path d="M46 84 L60 108 L74 84 Z" fill="#f8fafc"/>
+                                <path d="M57 88 L63 88 L62 110 L60 116 L58 110 Z" fill="#e11d48"/>
+                                <rect x="52" y="68" width="16" height="20" rx="7" fill="#f1c2a0"/>
+                                <rect x="36" y="24" width="48" height="54" rx="23" fill="#f7d0b3"/>
+                                <path d="M35 46 C34 22, 46 14, 61 14 C78 14, 86 24, 85 46 C81 34, 72 28, 60 28 C48 28, 40 36, 35 46 Z" fill="#3d2b1f"/>
+                                <g class="avatar-eye">
+                                    <circle cx="49" cy="48" r="3.5" fill="#fff"/>
+                                    <circle cx="49" cy="48" r="2" fill="#0f172a"/>
+                                </g>
+                                <g class="avatar-eye">
+                                    <circle cx="71" cy="48" r="3.5" fill="#fff"/>
+                                    <circle cx="71" cy="48" r="2" fill="#0f172a"/>
+                                </g>
+                                <rect x="42" y="43" width="14" height="10" rx="3" fill="none" stroke="#0f172a" stroke-width="1.6"/>
+                                <rect x="64" y="43" width="14" height="10" rx="3" fill="none" stroke="#0f172a" stroke-width="1.6"/>
+                                <line x1="56" y1="48" x2="64" y2="48" stroke="#0f172a" stroke-width="1.6"/>
+                                <!-- Bocca Arthur -->
+                                <path id="arthurMouthIdle" d="M53 65 Q60 70 67 65" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+                                <ellipse id="arthurMouthSpeak1" cx="60" cy="66" rx="5.5" ry="3" fill="#7f1d1d" class="hidden"/>
+                                <ellipse id="arthurMouthSpeak2" cx="60" cy="66" rx="6.5" ry="5" fill="#7f1d1d" class="hidden"/>
+                                <path id="arthurMouthThink" d="M55 66 Q60 64 65 66" stroke="#7c2d12" stroke-width="2" stroke-linecap="round" fill="none" class="hidden"/>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <p id="tutorNameLabel" class="text-sm font-bold text-white truncate">Eloise • UK Tutor</p>
+                            <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                        </div>
+                        <p id="avatarStatusText" class="text-xs text-slate-400">Pronta ad ascoltarti (en-GB)</p>
+                        <!-- Onde sonore -->
+                        <div id="soundWaveContainer" class="hidden items-center gap-1 h-3.5 mt-1">
+                            <span class="wave-bar w-1 h-full bg-emerald-400 rounded-full"></span>
+                            <span class="wave-bar w-1 h-full bg-emerald-400 rounded-full"></span>
+                            <span class="wave-bar w-1 h-full bg-emerald-400 rounded-full"></span>
+                            <span class="wave-bar w-1 h-full bg-emerald-400 rounded-full"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controlli rapidi sessione -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="quickAudioBtn" onclick="toggleAutoAudio()" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-sm" title="Audio automatico">🔊</button>
+                    <button onclick="startNewSession(true)" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-sm" title="Nuova conversazione">🔄</button>
+                </div>
+            </div>
+
+            <!-- Area Messaggi Chat (scrollabile) -->
+            <div id="chatMessages" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3 sm:p-4 space-y-3.5 select-text">
+                <!-- Popolato via JS -->
+            </div>
+
+            <!-- Barra Trascrizione Live -->
+            <div id="liveTranscriptBar" class="hidden shrink-0 px-3 py-2 bg-rose-950/90 border-t border-rose-800 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0"></span>
+                    <p id="liveTranscriptText" class="text-xs text-rose-200 font-medium truncate">Sto ascoltando...</p>
+                </div>
+                <span class="text-[10px] font-bold uppercase text-rose-400 shrink-0">Tocca 🎤 per fermare</span>
+            </div>
+
+            <!-- Barra di Input (resta sempre sopra la tastiera Android grazie a 100dvh) -->
+            <div class="shrink-0 bg-slate-900 border-t border-slate-800 p-2.5">
+                <form id="chatForm" onsubmit="handleTextSubmit(event)" class="flex items-center gap-2">
+                    <button type="button" id="micBtn" onclick="toggleMicrophone()" aria-label="Parla al microfono" class="relative shrink-0 w-11 h-11 rounded-full bg-slate-800 border border-slate-700 text-white flex items-center justify-center text-lg active:scale-95 transition">
+                        🎤
+                    </button>
+                    <input type="text" id="chatInput" autocomplete="off" placeholder="Scrivi o parla in inglese..." class="flex-1 min-w-0 h-11 rounded-2xl bg-slate-950 border border-slate-700 px-3.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500">
+                    <button type="submit" id="sendBtn" class="shrink-0 h-11 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold active:scale-95 transition disabled:opacity-50">
+                        Invia
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCHEDA 2: ARCHIVIO RIPASSO & RIEPILOGO                    -->
+        <!-- ========================================================= -->
+        <section id="tab-archivio" class="hidden flex-1 min-h-0 overflow-y-auto custom-scroll p-3 sm:p-4 space-y-4 select-text">
+            <!-- Caricamento Riepilogo -->
+            <div id="summaryLoadingBox" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center">
+                <div class="w-8 h-8 border-4 border-slate-700 border-t-rose-500 rounded-full animate-spin mx-auto mb-3"></div>
+                <p class="text-sm font-bold text-white">Sto preparando il riepilogo della lezione...</p>
+                <p class="text-xs text-slate-400 mt-1">Analisi errori, regole di costruzione e vocaboli B1→C1.</p>
+            </div>
+
+            <!-- Ultimo Riepilogo -->
+            <div id="lastSummaryCard" class="hidden bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-700 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-600/20 text-rose-300 border border-rose-500/30">Ultimo Riepilogo</span>
+                    <span id="sumAccuracyBadge" class="text-sm font-extrabold text-emerald-400">0%</span>
+                </div>
+                <p id="sumFeedbackText" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+                <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase mb-1.5">Regole di Costruzione Frase</p>
+                    <ul id="sumRulesList" class="text-xs text-slate-300 space-y-1"></ul>
+                </div>
+                <p id="sumNextTipText" class="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/50 rounded-xl p-2.5"></p>
+            </div>
+
+            <!-- Filtri Archivio Frasi -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-white">📚 Archivio Frasi & Correzioni</h2>
+                </div>
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+                    <button onclick="setArchiveFilter('all')" data-filter="all" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-rose-600 text-white">Tutti</button>
+                    <button onclick="setArchiveFilter('starred')" data-filter="starred" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">⭐ Preferiti</button>
+                    <button onclick="setArchiveFilter('grammar')" data-filter="grammar" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">✏️ Grammatica</button>
+                    <button onclick="setArchiveFilter('spoken_written')" data-filter="spoken_written" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">🗣️ Parlato/Scritto</button>
+                </div>
+                <div id="archiveList" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCHEDA 3: PROGRESSI B1→C1 & BACKUP                        -->
+        <!-- ========================================================= -->
+        <section id="tab-progressi" class="hidden flex-1 min-h-0 overflow-y-auto custom-scroll p-3 sm:p-4 space-y-4 select-text">
+            <!-- Roadmap CEFR -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-white">🎯 Percorso QCER (B1 → C1)</h2>
+                    <span id="progXpBadge" class="text-xs font-bold text-emerald-400">0 XP</span>
+                </div>
+                <div id="cefrRoadmap" class="grid grid-cols-5 gap-1.5"></div>
+            </div>
+
+            <!-- KPI -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
+                    <span class="text-[10px] uppercase font-bold text-slate-400">Lezioni</span>
+                    <p id="kpiLessons" class="text-xl font-extrabold text-white mt-0.5">0</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
+                    <span class="text-[10px] uppercase font-bold text-slate-400">Frasi Analizzate</span>
+                    <p id="kpiPhrases" class="text-xl font-extrabold text-white mt-0.5">0</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
+                    <span class="text-[10px] uppercase font-bold text-slate-400">Accuratezza</span>
+                    <p id="kpiAccuracy" class="text-xl font-extrabold text-emerald-400 mt-0.5">—</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
+                    <span class="text-[10px] uppercase font-bold text-slate-400">Vocaboli UK</span>
+                    <p id="kpiVocab" class="text-xl font-extrabold text-rose-400 mt-0.5">0</p>
+                </div>
+            </div>
+
+            <!-- Grafico SVG Accuratezza -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <h3 class="text-sm font-bold text-white mb-2">📈 Andamento Accuratezza</h3>
+                <div id="svgChartContainer" class="w-full overflow-x-auto"></div>
+            </div>
+
+            <!-- Vocabolario UK -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-white">📖 Vocabolario Britannico</h3>
+                    <span id="vocabCountBadge" class="text-xs text-slate-400">0 voci</span>
+                </div>
+                <div id="vocabList" class="space-y-2"></div>
+            </div>
+
+            <!-- Storico Lezioni -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                <h3 class="text-sm font-bold text-white">🗓️ Storico Lezioni</h3>
+                <div id="lessonHistoryList" class="space-y-2"></div>
+            </div>
+
+            <!-- Backup JSON -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center gap-2">
+                <button onclick="exportBackupJSON()" class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">⬇️ Esporta JSON</button>
+                <label class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white flex items-center justify-center cursor-pointer">
+                    ⬆️ Importa JSON
+                    <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                </label>
+                <button onclick="requestResetData()" class="min-h-[44px] px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-800 text-xs font-bold text-rose-300">🗑️ Azzera</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== NAVIGAZIONE INFERIORE (MOBILE-FIRST) ==================== -->
+    <nav class="shrink-0 bg-slate-900 border-t border-slate-800 px-2 py-1.5 z-20">
+        <div class="max-w-4xl mx-auto grid grid-cols-3 gap-1">
+            <button id="nav-lezione" onclick="switchTab('lezione')" class="min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-rose-400 bg-rose-500/10 font-bold transition">
+                <span class="text-base leading-none">🎙️</span>
+                <span class="text-[11px]">Lezione</span>
+            </button>
+            <button id="nav-archivio" onclick="switchTab('archivio')" class="min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium transition">
+                <span class="text-base leading-none">📝</span>
+                <span class="text-[11px]">Archivio Ripasso</span>
+            </button>
+            <button id="nav-progressi" onclick="switchTab('progressi')" class="min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium transition">
+                <span class="text-base leading-none">📈</span>
+                <span class="text-[11px]">Progressi</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== MODAL IMPOSTAZIONI (API KEY + VOCE UK) ==================== -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">⚙️ Impostazioni BritTutor</h3>
+                <button onclick="closeSettingsModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <!-- Gemini API Key -->
+                <div>
+                    <label for="apiKeyInput" class="block font-bold text-slate-300 mb-1">Gemini / Vertex API Key (AIza... o AQ....)</label>
+                    <input type="password" id="apiKeyInput" placeholder="Incolla qui la tua API Key (AIza... o AQ....)" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none focus:border-rose-500">
+                    <p class="text-[11px] text-slate-400 mt-1">Salvata solo in locale sul tuo telefono (`localStorage`).</p>
+                </div>
+
+                <!-- Voce en-GB -->
+                <div>
+                    <label for="voiceSelect" class="block font-bold text-slate-300 mb-1">Voce Inglese Britannico (en-GB)</label>
+                    <select id="voiceSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none"></select>
+                </div>
+
+                <!-- Velocità -->
+                <div>
+                    <label for="rateSelect" class="block font-bold text-slate-300 mb-1">Velocità Voce Tutor</label>
+                    <select id="rateSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
+                        <option value="0.75">0.75x — Lenta (Studio)</option>
+                        <option value="1.0" selected>1.0x — Naturale</option>
+                        <option value="1.15">1.15x — Fluida</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="testSelectedVoice()" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">🔊 Prova Voce</button>
+                <button onclick="saveSettings()" class="px-5 py-2.5 min-h-[44px] rounded-xl bg-rose-600 text-white text-xs font-bold">Salva</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL COACH DI PRONUNCIA BRITISH ==================== -->
+    <div id="coachModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div class="bg-slate-800/80 px-4 py-3.5 flex items-center justify-between border-b border-slate-700">
+                <div>
+                    <h3 class="text-sm font-bold text-white">🎯 Coach di Pronuncia British</h3>
+                    <p class="text-[11px] text-slate-400">Ascolta UK, ripeti e confronta parola per parola</p>
+                </div>
+                <button onclick="closeCoachModal()" class="w-9 h-9 rounded-full bg-slate-700 text-white flex items-center justify-center">✕</button>
+            </div>
+
+            <div class="p-4 space-y-4">
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+                    <p id="coachTargetText" class="text-base font-bold text-white leading-snug"></p>
+                    <p id="coachIpaText" class="text-xs font-mono text-rose-400 hidden"></p>
+                    <p id="coachTipText" class="text-xs text-slate-400 hidden"></p>
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="speakCoachTarget(1.0)" class="flex-1 min-h-[40px] rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔊 UK 1.0x</button>
+                        <button onclick="speakCoachTarget(0.75)" class="flex-1 min-h-[40px] rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">🐢 UK 0.75x</button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center py-1">
+                    <button id="coachMicBtn" onclick="toggleCoachMic()" class="relative w-16 h-16 rounded-full bg-rose-600 text-white text-2xl flex items-center justify-center shadow-lg active:scale-95 transition">🎤</button>
+                    <p id="coachMicStatus" class="text-xs text-slate-400 mt-2">Tocca il microfono e ripeti la frase</p>
+                </div>
+
+                <div id="coachResultBox" class="hidden bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-300">Risultato</span>
+                        <span id="coachScoreBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">0%</span>
+                    </div>
+                    <div id="coachDiffWords" class="flex flex-wrap gap-1.5 text-sm"></div>
+                    <p id="coachHeardText" class="text-xs text-slate-400 italic"></p>
+                    <p id="coachPhoneticTip" class="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/50 rounded-xl p-2"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL CONFERMA & TOAST ==================== -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4">
+            <h3 id="confirmTitle" class="text-base font-bold text-white">Conferma</h3>
+            <p id="confirmText" class="text-xs text-slate-300"></p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 min-h-[40px] rounded-xl bg-slate-800 text-xs font-bold text-slate-300">Annulla</button>
+                <button id="confirmOkBtn" class="px-4 py-2 min-h-[40px] rounded-xl bg-rose-600 text-xs font-bold text-white">Conferma</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
+
+    <!-- ==================== LOGICA JAVASCRIPT ==================== -->
+    <script>
+        const STORAGE_KEY = "brittutor_android_v1";
+        const API_KEY_STORAGE = "brittutor_gemini_api_key";
+        const GEMINI_MODEL = "gemini-4-hydrogen";
+
+        const CEFR_LEVELS = ["B1", "B1+", "B2", "B2+", "C1"];
+        const XP_THRESHOLDS = { "B1": 0, "B1+": 120, "B2": 280, "B2+": 480, "C1": 720 };
+
+        const TUTORS = {
+            eloise: {
+                name: "Eloise",
+                label: "Eloise • UK Tutor",
+                prefs: ["google uk english female", "sonia", "libby", "kate", "serena", "hazel", "gba"],
+                greeting: "Hello! Lovely to meet you. I'm Eloise, your British English tutor. Shall we start practising at B1 level and work our way up to C1? What's on your mind today?",
+                greetingIt: "Ciao! Piacere di conoscerti. Sono Eloise, la tua tutor di inglese britannico. Iniziamo dal livello B1 per arrivare fino al C1? Di cosa vuoi parlare oggi?"
+            },
+            arthur: {
+                name: "Arthur",
+                label: "Arthur • UK Tutor",
+                prefs: ["google uk english male", "ryan", "daniel", "george", "arthur", "gbb"],
+                greeting: "Good day! Pleasure to meet you. I'm Arthur, your British English tutor. Let's refine your grammar, sentence structure, and British pronunciation. What shall we discuss?",
+                greetingIt: "Buongiorno! Piacere di conoscerti. Sono Arthur, il tuo tutor di inglese britannico. Perfezioniamo grammatica, costruzione della frase e pronuncia UK. Di cosa parliamo?"
+            }
+        };
+
+        let state = {
+            tutor: "eloise",
+            level: "B1",
+            scenario: "Vita quotidiana (B1)",
+            autoAudio: true,
+            audioUnlocked: false,
+            isListening: false,
+            isThinking: false,
+            isSpeaking: false,
+            messages: [],
+            sessionAccuracies: [],
+            archiveFilter: "all"
+        };
+
+        let availableVoices = [];
+        let recognition = null;
+        let coachRecognition = null;
+        let isCoachListening = false;
+        let coachTarget = { text: "", ipa: "", tip: "" };
+        let lipSyncTimer = null;
+        let confirmCb = null;
+
+        // ============================================================
+        // 1. SBLOCCO AUDIO PER CHROME ANDROID (AUTOPLAY POLICY)
+        // ============================================================
+        function unlockAudioForAndroid() {
+            if (!state.audioUnlocked && "speechSynthesis" in window) {
+                try {
+                    const silent = new SpeechSynthesisUtterance("");
+                    silent.volume = 0;
+                    window.speechSynthesis.speak(silent);
+                    state.audioUnlocked = true;
+                } catch (e) {}
+            }
+        }
+
+        // ============================================================
+        // 2. PERSISTENZA LOCALSTORAGE
+        // ============================================================
+        function loadStore() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const d = JSON.parse(raw);
+                    return {
+                        xp: d.xp || 0,
+                        level: d.level || "B1",
+                        tutor: d.tutor || "eloise",
+                        lessons: Array.isArray(d.lessons) ? d.lessons : [],
+                        phrases: Array.isArray(d.phrases) ? d.phrases : [],
+                        vocab: Array.isArray(d.vocab) ? d.vocab : [],
+                        lastSummary: d.lastSummary || null
+                    };
+                }
+            } catch (e) {}
+            return { xp: 0, level: "B1", tutor: "eloise", lessons: [], phrases: [], vocab: [], lastSummary: null };
+        }
+
+        function saveStore(data) {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+            catch (e) { showToast("Memoria locale piena.", "error"); }
+        }
+
+        // ============================================================
+        // 3. INIZIALIZZAZIONE
+        // ============================================================
+        window.addEventListener("DOMContentLoaded", () => {
+            const store = loadStore();
+            state.tutor = store.tutor;
+            state.level = store.level;
+            document.getElementById("levelSelect").value = state.level;
+
+            initVoices();
+            initSpeechRecognition();
+            selectTutor(state.tutor, false);
+            updateXpUI();
+            startNewSession(false);
+        });
+
+        // ============================================================
+        // 4. NAVIGAZIONE A 3 SCHEDE
+        // ============================================================
+        function switchTab(tab) {
+            ["lezione", "archivio", "progressi"].forEach(k => {
+                const sec = document.getElementById(`tab-${k}`);
+                const nav = document.getElementById(`nav-${k}`);
+                if (k === tab) {
+                    sec.classList.remove("hidden");
+                    nav.className = "min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-rose-400 bg-rose-500/10 font-bold transition";
+                } else {
+                    sec.classList.add("hidden");
+                    nav.className = "min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium transition";
+                }
+            });
+            if (tab === "archivio") renderArchiveTab();
+            if (tab === "progressi") renderProgressTab();
+        }
+
+        // ============================================================
+        // 5. TUTOR (ELOISE / ARTHUR) & VOCI UK
+        // ============================================================
+        function selectTutor(id, announce = true) {
+            unlockAudioForAndroid();
+            state.tutor = id;
+            const store = loadStore();
+            store.tutor = id;
+            saveStore(store);
+
+            const bE = document.getElementById("btnEloise");
+            const bA = document.getElementById("btnArthur");
+            if (id === "eloise") {
+                bE.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-rose-600 text-white min-h-[34px]";
+                bA.className = "px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition min-h-[34px]";
+                document.getElementById("svgEloise").classList.remove("hidden");
+                document.getElementById("svgArthur").classList.add("hidden");
+            } else {
+                bA.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-rose-600 text-white min-h-[34px]";
+                bE.className = "px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition min-h-[34px]";
+                document.getElementById("svgArthur").classList.remove("hidden");
+                document.getElementById("svgEloise").classList.add("hidden");
+            }
+
+            document.getElementById("tutorNameLabel").textContent = TUTORS[id].label;
+            populateVoices();
+            if (announce) showToast(`Assistente attivo: ${TUTORS[id].name}`, "info");
+        }
+
+        function initVoices() {
+            if (!("speechSynthesis" in window)) return;
+            const load = () => {
+                availableVoices = window.speechSynthesis.getVoices();
+                populateVoices();
+            };
+            load();
+            window.speechSynthesis.onvoiceschanged = load;
+        }
+
+        function populateVoices() {
+            const sel = document.getElementById("voiceSelect");
+            const uk = availableVoices.filter(v => v.lang.replace("_", "-").toLowerCase() === "en-gb");
+            const en = availableVoices.filter(v => v.lang.toLowerCase().startsWith("en") && !uk.includes(v));
+            const list = [...uk, ...en];
+
+            sel.innerHTML = "";
+            if (list.length === 0) {
+                sel.innerHTML = `<option value="">Voce predefinita en-GB</option>`;
+                return;
+            }
+
+            const prefs = TUTORS[state.tutor].prefs;
+            let bestIdx = 0;
+            for (let i = 0; i < list.length; i++) {
+                const n = list[i].name.toLowerCase();
+                if (prefs.some(p => n.includes(p))) { bestIdx = i; break; }
+            }
+
+            list.forEach((v, idx) => {
+                const opt = document.createElement("option");
+                opt.value = v.name;
+                opt.textContent = `${v.lang.toLowerCase().includes("gb") ? "🇬🇧 " : ""}${v.name}`;
+                if (idx === bestIdx) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        }
+
+        function speakText(text, customRate = null) {
+            unlockAudioForAndroid();
+            if (!("speechSynthesis" in window) || !text) return;
+            window.speechSynthesis.cancel();
+
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = "en-GB";
+            utter.rate = customRate !== null ? customRate : (parseFloat(document.getElementById("rateSelect").value) || 1.0);
+
+            const vName = document.getElementById("voiceSelect").value;
+            const vObj = availableVoices.find(v => v.name === vName) || availableVoices.find(v => v.lang.replace("_", "-").toLowerCase() === "en-gb");
+            if (vObj) utter.voice = vObj;
+
+            utter.onstart = () => { state.isSpeaking = true; setAvatarState("speaking"); startLipSync(); };
+            utter.onend = () => { state.isSpeaking = false; stopLipSync(); if (!state.isListening && !state.isThinking) setAvatarState("idle"); };
+            utter.onerror = () => { state.isSpeaking = false; stopLipSync(); setAvatarState("idle"); };
+
+            window.speechSynthesis.speak(utter);
+        }
+
+        function setAvatarState(mode) {
+            const dot = document.getElementById("statusDot");
+            const txt = document.getElementById("avatarStatusText");
+            const wave = document.getElementById("soundWaveContainer");
+            const p = state.tutor;
+
+            const mIdle = document.getElementById(`${p}MouthIdle`);
+            const m1 = document.getElementById(`${p}MouthSpeak1`);
+            const m2 = document.getElementById(`${p}MouthSpeak2`);
+            const mThink = document.getElementById(`${p}MouthThink`);
+
+            [mIdle, m1, m2, mThink].forEach(el => el && el.classList.add("hidden"));
+            wave.classList.add("hidden"); wave.classList.remove("flex");
+
+            if (mode === "listening") {
+                dot.className = "w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0";
+                txt.textContent = "In ascolto...";
+                wave.classList.remove("hidden"); wave.classList.add("flex");
+                mIdle.classList.remove("hidden");
+            } else if (mode === "thinking") {
+                dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0";
+                txt.textContent = "Analisi frase in corso...";
+                mThink.classList.remove("hidden");
+            } else if (mode === "speaking") {
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0";
+                txt.textContent = "Sta parlando (UK)...";
+                wave.classList.remove("hidden"); wave.classList.add("flex");
+                m1.classList.remove("hidden");
+            } else {
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
+                txt.textContent = "Pronta ad ascoltarti (en-GB)";
+                mIdle.classList.remove("hidden");
+            }
+        }
+
+        function startLipSync() {
+            stopLipSync();
+            const p = state.tutor;
+            const mIdle = document.getElementById(`${p}MouthIdle`);
+            const m1 = document.getElementById(`${p}MouthSpeak1`);
+            const m2 = document.getElementById(`${p}MouthSpeak2`);
+            let f = 0;
+            lipSyncTimer = setInterval(() => {
+                [mIdle, m1, m2].forEach(el => el && el.classList.add("hidden"));
+                f = (f + 1) % 3;
+                if (f === 0) m1.classList.remove("hidden");
+                else if (f === 1) m2.classList.remove("hidden");
+                else mIdle.classList.remove("hidden");
+            }, 130);
+        }
+
+        function stopLipSync() {
+            if (lipSyncTimer) { clearInterval(lipSyncTimer); lipSyncTimer = null; }
+        }
+
+        // ============================================================
+        // 6. FIX MICROFONO CHROME ANDROID (continuous=false, interim=true)
+        // ============================================================
+        function initSpeechRecognition() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) {
+                const btn = document.getElementById("micBtn");
+                btn.disabled = true;
+                btn.classList.add("opacity-40");
+                return;
+            }
+
+            recognition = new SR();
+            recognition.continuous = false; // Fix Chrome Android per evitare parole duplicate
+            recognition.interimResults = true;
+            recognition.lang = "en-GB";
+
+            let finalStr = "";
+
+            recognition.onstart = () => {
+                finalStr = "";
+                state.isListening = true;
+                window.speechSynthesis.cancel();
+                setAvatarState("listening");
+                document.getElementById("micBtn").classList.add("bg-rose-600", "mic-pulse");
+                document.getElementById("micBtn").classList.remove("bg-slate-800");
+                document.getElementById("liveTranscriptBar").classList.remove("hidden");
+                document.getElementById("liveTranscriptText").textContent = "Parla in inglese...";
+            };
+
+            recognition.onresult = (e) => {
+                let interim = "";
+                for (let i = e.resultIndex; i < e.results.length; i++) {
+                    if (e.results[i].isFinal) finalStr += e.results[i][0].transcript;
+                    else interim += e.results[i][0].transcript;
+                }
+                const live = (finalStr + interim).trim();
+                if (live) {
+                    document.getElementById("liveTranscriptText").textContent = `"${live}"`;
+                    document.getElementById("chatInput").value = live;
+                }
+            };
+
+            recognition.onerror = (e) => {
+                if (e.error !== "no-speech" && e.error !== "aborted") {
+                    showToast("Microfono: " + e.error, "error");
+                }
+                stopMicUI();
+            };
+
+            recognition.onend = () => {
+                stopMicUI();
+                const text = (finalStr || document.getElementById("chatInput").value).trim();
+                if (text) {
+                    document.getElementById("chatInput").value = "";
+                    processUserMessage(text, "spoken");
+                }
+            };
+        }
+
+        function toggleMicrophone() {
+            unlockAudioForAndroid();
+            if (!recognition) {
+                showToast("Usa Chrome Android in HTTPS per il microfono.", "error");
+                return;
+            }
+            if (state.isListening) {
+                recognition.stop();
+            } else {
+                try { recognition.start(); } catch (e) { recognition.stop(); }
+            }
+        }
+
+        function stopMicUI() {
+            state.isListening = false;
+            document.getElementById("micBtn").classList.remove("bg-rose-600", "mic-pulse");
+            document.getElementById("micBtn").classList.add("bg-slate-800");
+            document.getElementById("liveTranscriptBar").classList.add("hidden");
+            if (!state.isThinking && !state.isSpeaking) setAvatarState("idle");
+        }
+
+        // ============================================================
+        // 7. CHAT & INTERAZIONE GEMINI API
+        // ============================================================
+        function onLevelChange() {
+            state.level = document.getElementById("levelSelect").value;
+            const store = loadStore();
+            store.level = state.level;
+            saveStore(store);
+            updateXpUI();
+            showToast(`Livello QCER: ${state.level}`, "info");
+        }
+
+        function onScenarioChange() {
+            state.scenario = document.getElementById("scenarioSelect").value;
+            showToast(`Scenario: ${state.scenario}`, "info");
+        }
+
+        function toggleAutoAudio() {
+            unlockAudioForAndroid();
+            state.autoAudio = !state.autoAudio;
+            document.getElementById("quickAudioBtn").textContent = state.autoAudio ? "🔊" : "🔇";
+            if (!state.autoAudio) window.speechSynthesis.cancel();
+        }
+
+        function startNewSession(announce = true) {
+            window.speechSynthesis.cancel();
+            const t = TUTORS[state.tutor];
+            state.messages = [{ role: "tutor", text: t.greeting, translation: t.greetingIt }];
+            state.sessionAccuracies = [];
+            renderChat();
+            setAvatarState("idle");
+            if (announce) showToast("Nuova lezione avviata!", "info");
+        }
+
+        function handleTextSubmit(e) {
+            e.preventDefault();
+            unlockAudioForAndroid();
+            const inp = document.getElementById("chatInput");
+            const txt = inp.value.trim();
+            if (!txt || state.isThinking) return;
+            inp.value = "";
+            processUserMessage(txt, "written");
+        }
+
+        async function processUserMessage(text, mode) {
+            const apiKey = localStorage.getItem(API_KEY_STORAGE) || "";
+            if (!apiKey) {
+                showToast("Inserisci prima la tua Gemini API Key in ⚙️ Impostazioni.", "error");
+                openSettingsModal();
+                return;
+            }
+
+            const id = "p_" + Date.now();
+            const userMsg = {
+                id,
+                role: "user",
+                text,
+                mode,
+                starred: false,
+                analysis: {
+                    turn_accuracy: null,
+                    corrections: null,
+                    spoken_uk: null,
+                    written_uk: null,
+                    structure_reflection: null,
+                    pronunciation_notes: null,
+                    vocab_upgrades: null
+                },
+                openFeatures: {},
+                loadingFeatures: {}
+            };
+            state.messages.push(userMsg);
+            renderChat(true);
+
+            state.isThinking = true;
+            setAvatarState("thinking");
+            document.getElementById("sendBtn").disabled = true;
+
+            try {
+                const ai = await callGeminiTurn(text, mode, apiKey);
+                const acc = typeof ai.turn_accuracy === "number" ? ai.turn_accuracy : 85;
+                userMsg.analysis.turn_accuracy = acc;
+                userMsg.analysis.corrections = Array.isArray(ai.corrections) ? ai.corrections : [];
+                userMsg.openFeatures.grammar = true;
+                state.sessionAccuracies.push(acc);
+
+                persistPhraseAndVocab(userMsg, userMsg.analysis);
+                addXp(Math.max(10, Math.round(acc / 4)));
+
+                state.messages.push({ role: "tutor", text: ai.reply, translation: ai.reply_translation || "" });
+                renderChat(true);
+
+                if (state.autoAudio && ai.reply) speakText(ai.reply);
+                else setAvatarState("idle");
+            } catch (err) {
+                console.error(err);
+                const errMsg = `Errore API: ${err.message || "controlla la tua API Key in ⚙️"}`;
+                showToast(errMsg, "error");
+                state.messages.push({ role: "tutor", text: "⚠️ " + errMsg, translation: "" });
+                renderChat();
+                setAvatarState("idle");
+            } finally {
+                state.isThinking = false;
+                document.getElementById("sendBtn").disabled = false;
+            }
+        }
+
+        function getGeminiEndpoint() {
+            return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+        }
+
+        async function fetchWithTimeout(url, options, timeoutMs = 30000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } catch (e) {
+                if (e.name === "AbortError") {
+                    const err = new Error("Timeout (30s): il server non ha risposto in tempo.");
+                    err.noRetry = true;
+                    throw err;
+                }
+                throw e;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchWithBackoff(url, payload, apiKey, retries = 1) {
+            let delay = 1000;
+            for (let i = 0; i <= retries; i++) {
+                try {
+                    const res = await fetchWithTimeout(url, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "x-goog-api-key": (apiKey || "").trim()
+                        },
+                        body: JSON.stringify(payload)
+                    }, 30000);
+                    if (!res.ok) {
+                        let detail = "";
+                        try {
+                            const errJson = await res.json();
+                            detail = errJson?.error?.message || "";
+                        } catch (_) {}
+                        if (res.status === 429 || res.status >= 500) {
+                            throw new Error(`HTTP ${res.status}${detail ? " - " + detail : ""}`);
+                        }
+                        const err = new Error(`HTTP ${res.status}${detail ? " - " + detail : ""}`);
+                        err.status = res.status;
+                        err.noRetry = true;
+                        throw err;
+                    }
+                    return await res.json();
+                } catch (e) {
+                    if (e.noRetry || i === retries) throw e;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        function extractJsonFromText(raw) {
+            const cleaned = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+            try { return JSON.parse(cleaned); } catch (_) {}
+            const start = cleaned.indexOf("{");
+            const end = cleaned.lastIndexOf("}");
+            if (start !== -1 && end > start) {
+                return JSON.parse(cleaned.slice(start, end + 1));
+            }
+            throw new Error("Risposta non in formato JSON valido.");
+        }
+
+        async function callInteractionsFallback(promptText, apiKey) {
+            const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
+            const data = await fetchWithBackoff(url, {
+                model: GEMINI_MODEL,
+                input: promptText
+            }, apiKey, 1);
+            let txt = "";
+            if (Array.isArray(data.outputs)) {
+                for (const out of data.outputs) {
+                    if (out && typeof out.text === "string") txt += out.text;
+                    else if (out && out.content && Array.isArray(out.content.parts)) {
+                        txt += out.content.parts.map(p => p.text || "").join("");
+                    }
+                }
+            }
+            if (!txt && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+                txt = data.candidates[0].content.parts[0].text;
+            }
+            if (!txt) throw new Error("Risposta vuota da /v1beta/interactions");
+            return extractJsonFromText(txt);
+        }
+
+        async function callGeminiTurn(userText, mode, apiKey) {
+            const t = TUTORS[state.tutor];
+            const hist = state.messages.slice(-4).map(m => `${m.role === "user" ? "S" : t.name}: ${m.text}`).join("\n");
+
+            const fullPrompt = `Sei ${t.name}, tutor inglese britannico (en-GB). Livello: ${state.level}. Scenario: ${state.scenario}.
+Rispondi velocemente e correggi eventuali errori grammaticali della frase dello studente.
+Restituisci SOLO JSON valido:
+{"reply":"risposta UK breve (max 2 frasi) + 1 domanda","reply_translation":"traduzione italiana breve","turn_accuracy":85,"corrections":[{"original":"parte errata","corrected":"versione corretta UK","category":"categoria","explanation":"spiegazione breve in italiano"}]}
+Se la frase è corretta, restituisci "corrections":[].
+
+Chat:
+${hist}
+Studente: "${userText}"`;
+
+            return await callInteractionsFallback(fullPrompt, apiKey);
+        }
+
+        async function callGeminiFeature(userText, mode, feature, apiKey) {
+            let prompt = "";
+            if (feature === "grammar") {
+                prompt = `Analizza grammaticalmente la frase inglese (livello ${state.level}, en-GB). Restituisci SOLO JSON valido:
+{"corrections":[{"original":"parte errata","corrected":"versione corretta UK","category":"categoria","explanation":"spiegazione breve in italiano"}]}
+Se non ci sono errori, restituisci {"corrections":[]}.
+Frase: "${userText}"`;
+            } else if (feature === "register") {
+                prompt = `Riscrivi la frase in inglese britannico (en-GB, livello ${state.level}) in due registri. Restituisci SOLO JSON valido:
+{"spoken_uk":"versione parlata naturale UK","written_uk":"versione formale scritta UK"}
+Frase: "${userText}"`;
+            } else if (feature === "structure") {
+                prompt = `Fai una breve riflessione in ITALIANO (max 2 frasi) sulla costruzione sintattica della frase inglese (ordine parole, tempi verbali, naturalezza UK). Restituisci SOLO JSON valido:
+{"structure_reflection":"spiegazione chiara in italiano"}
+Frase: "${userText}"`;
+            } else if (feature === "pronunciation") {
+                prompt = `Indica la pronuncia corretta in inglese britannico (en-GB) per 1-2 parole o espressioni chiave di questa frase. Restituisci SOLO JSON valido:
+{"pronunciation_notes":[{"word":"parola o espressione","ipa":"/trascrizione IPA UK/","tip_it":"consiglio fonetico breve in italiano"}]}
+Frase: "${userText}"`;
+            } else if (feature === "vocab") {
+                prompt = `Suggerisci 1-2 espressioni di vocabolario britannico B2/C1 per elevare questa frase. Restituisci SOLO JSON valido:
+{"vocab_upgrades":[{"term":"espressione UK","ipa":"/ipa/","meaning_it":"significato in italiano","level":"B2 o C1","example":"breve frase di esempio UK"}]}
+Frase: "${userText}"`;
+            }
+            return await callInteractionsFallback(prompt, apiKey);
+        }
+
+        function isFeatureLoaded(analysis, feature) {
+            if (!analysis) return false;
+            if (feature === "grammar") return analysis.corrections !== null && analysis.corrections !== undefined;
+            if (feature === "register") return analysis.spoken_uk !== null && analysis.spoken_uk !== undefined;
+            if (feature === "structure") return analysis.structure_reflection !== null && analysis.structure_reflection !== undefined;
+            if (feature === "pronunciation") return analysis.pronunciation_notes !== null && analysis.pronunciation_notes !== undefined;
+            if (feature === "vocab") return analysis.vocab_upgrades !== null && analysis.vocab_upgrades !== undefined;
+            return false;
+        }
+
+        async function requestPhraseFeature(msgId, feature) {
+            unlockAudioForAndroid();
+            const msg = state.messages.find(m => m.id === msgId);
+            if (!msg) return;
+            if (!msg.analysis) msg.analysis = {};
+            if (!msg.openFeatures) msg.openFeatures = {};
+            if (!msg.loadingFeatures) msg.loadingFeatures = {};
+
+            if (msg.loadingFeatures[feature]) return;
+
+            // Se già caricato, apri/chiudi subito senza chiamare API
+            if (isFeatureLoaded(msg.analysis, feature)) {
+                msg.openFeatures[feature] = !msg.openFeatures[feature];
+                renderChat(false);
+                return;
+            }
+
+            const apiKey = localStorage.getItem(API_KEY_STORAGE) || "";
+            if (!apiKey) {
+                showToast("Inserisci prima la tua API Key in ⚙️ Impostazioni.", "error");
+                openSettingsModal();
+                return;
+            }
+
+            msg.loadingFeatures[feature] = true;
+            renderChat(false);
+
+            try {
+                const res = await callGeminiFeature(msg.text, msg.mode, feature, apiKey);
+                const patch = {};
+                if (feature === "grammar") {
+                    msg.analysis.corrections = Array.isArray(res.corrections) ? res.corrections : [];
+                    patch.corrections = msg.analysis.corrections;
+                } else if (feature === "register") {
+                    msg.analysis.spoken_uk = res.spoken_uk || msg.text;
+                    msg.analysis.written_uk = res.written_uk || msg.text;
+                    patch.spoken_uk = msg.analysis.spoken_uk;
+                    patch.written_uk = msg.analysis.written_uk;
+                } else if (feature === "structure") {
+                    msg.analysis.structure_reflection = res.structure_reflection || "";
+                    patch.structure_reflection = msg.analysis.structure_reflection;
+                } else if (feature === "pronunciation") {
+                    msg.analysis.pronunciation_notes = Array.isArray(res.pronunciation_notes) ? res.pronunciation_notes : [];
+                    patch.pronunciation_notes = msg.analysis.pronunciation_notes;
+                } else if (feature === "vocab") {
+                    msg.analysis.vocab_upgrades = Array.isArray(res.vocab_upgrades) ? res.vocab_upgrades : [];
+                    patch.vocab_upgrades = msg.analysis.vocab_upgrades;
+                }
+                msg.openFeatures[feature] = true;
+                updateStoredPhrase(msg.id, patch);
+            } catch (err) {
+                console.error(err);
+                showToast(`Errore analisi: ${err.message || "riprova"}`, "error");
+            } finally {
+                msg.loadingFeatures[feature] = false;
+                renderChat(false);
+            }
+        }
+
+        function updateStoredPhrase(id, patch) {
+            const store = loadStore();
+            const p = store.phrases.find(x => x.id === id);
+            if (p) Object.assign(p, patch);
+            if (Array.isArray(patch.vocab_upgrades)) {
+                patch.vocab_upgrades.forEach(v => {
+                    if (v && v.term && !store.vocab.some(x => x.term.toLowerCase() === v.term.toLowerCase())) {
+                        store.vocab.unshift(v);
+                    }
+                });
+            }
+            saveStore(store);
+        }
+
+        // ============================================================
+        // 8. RENDER CHAT & PULSANTI ANALISI SU RICHIESTA
+        // ============================================================
+        function renderChat(autoScroll = true) {
+            const box = document.getElementById("chatMessages");
+            const prevScroll = box.scrollTop;
+            box.innerHTML = "";
+
+            state.messages.forEach((msg, idx) => {
+                if (msg.role === "tutor") {
+                    const div = document.createElement("div");
+                    div.className = "flex flex-col items-start max-w-[92%]";
+                    div.innerHTML = `
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-sm px-3.5 py-3 shadow-sm">
+                            <p class="text-sm text-slate-100 leading-relaxed">${escapeHtml(msg.text)}</p>
+                            <p id="tr-${idx}" class="hidden text-xs text-slate-400 italic mt-2 pt-2 border-t border-slate-800">🇮🇹 ${escapeHtml(msg.translation)}</p>
+                            <div class="mt-2.5 flex flex-wrap gap-1.5">
+                                <button onclick="speakByMsgIndex(${idx}, 1.0)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-[11px] font-semibold">🔊 1.0x</button>
+                                <button onclick="speakByMsgIndex(${idx}, 0.75)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold">🐢 0.75x</button>
+                                ${msg.translation ? `<button onclick="document.getElementById('tr-${idx}').classList.toggle('hidden')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold">🇮🇹 Traduci</button>` : ""}
+                            </div>
+                        </div>
+                    `;
+                    box.appendChild(div);
+                } else {
+                    const wrap = document.createElement("div");
+                    wrap.className = "flex flex-col items-end w-full";
+                    const badge = msg.mode === "spoken" ? "🎙️" : "⌨️";
+                    const toolsHtml = buildOnDemandToolsHtml(msg);
+
+                    wrap.innerHTML = `
+                        <div class="max-w-[88%] bg-rose-600 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 shadow-sm">
+                            <p class="text-sm leading-relaxed"><span class="opacity-80 mr-1">${badge}</span>${escapeHtml(msg.text)}</p>
+                        </div>
+                        ${toolsHtml}
+                    `;
+                    box.appendChild(wrap);
+                }
+            });
+            box.scrollTop = autoScroll ? box.scrollHeight : prevScroll;
+        }
+
+        function buildOnDemandToolsHtml(msg) {
+            const a = msg.analysis || {};
+            const open = msg.openFeatures || {};
+            const loading = msg.loadingFeatures || {};
+
+            const btns = [
+                { key: "grammar", label: "✏️ Correzioni" },
+                { key: "register", label: "🗣️ Parlato/Scritto" },
+                { key: "structure", label: "💡 Struttura" },
+                { key: "pronunciation", label: "🎯 Pronuncia" },
+                { key: "vocab", label: "📖 Vocab B2/C1" }
+            ];
+
+            const pillHtml = btns.map(b => {
+                const isLoad = !!loading[b.key];
+                const loaded = isFeatureLoaded(a, b.key);
+                const isOpen = !!open[b.key];
+                let cls = "bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500";
+                if (isLoad) cls = "bg-amber-950/60 border-amber-500/60 text-amber-200 animate-pulse";
+                else if (isOpen) cls = "bg-rose-600/20 border-rose-500 text-rose-200";
+                else if (loaded) cls = "bg-slate-800 border-emerald-500/50 text-emerald-300";
+
+                return `<button type="button" onclick="requestPhraseFeature('${msg.id}','${b.key}')" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${cls}">${isLoad ? "⏳ ..." : b.label}</button>`;
+            }).join("");
+
+            const starBtn = `<button type="button" onclick="toggleStar('${msg.id}')" class="px-2 py-1.5 rounded-xl border text-[11px] font-bold transition ${msg.starred ? "bg-amber-500/20 text-amber-300 border-amber-500/50" : "bg-slate-900 text-slate-400 border-slate-700"}">${msg.starred ? "⭐" : "☆"}</button>`;
+
+            const panels = [];
+
+            if (open.grammar && isFeatureLoaded(a, "grammar")) {
+                const hasErr = a.corrections && a.corrections.length > 0;
+                panels.push(hasErr
+                    ? a.corrections.map(c => `
+                        <div class="bg-rose-950/40 border border-rose-900/60 rounded-xl p-2.5 space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-rose-300">${escapeHtml(c.category)}</span>
+                                <span class="line-through text-rose-400">${escapeHtml(c.original)}</span>
+                                <span class="text-slate-500">→</span>
+                                <span class="text-emerald-300 font-bold">${escapeHtml(c.corrected)}</span>
+                            </div>
+                            <p class="text-slate-300 leading-snug">${escapeHtml(c.explanation)}</p>
+                        </div>
+                    `).join("")
+                    : `<div class="bg-emerald-950/40 border border-emerald-900/60 text-emerald-300 rounded-xl p-2.5">✅ Nessun errore grammaticale rilevante!</div>`
+                );
+            }
+
+            if (open.register && isFeatureLoaded(a, "register")) {
+                const encSpoken = encodeURIComponent(a.spoken_uk || "");
+                const encWritten = encodeURIComponent(a.written_uk || "");
+                panels.push(`
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+                            <span class="text-[10px] font-bold uppercase text-emerald-400">🗣️ Parlato Naturale (UK)</span>
+                            <p class="text-slate-100 font-medium">"${escapeHtml(a.spoken_uk)}"</p>
+                            <div class="flex gap-1.5">
+                                <button onclick="speakEncoded('${encSpoken}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
+                                <button onclick="openCoachEncoded('${encSpoken}','','Ripeti con ritmo naturale UK.')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                            </div>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+                            <span class="text-[10px] font-bold uppercase text-indigo-400">✍️ Scritto Formale (UK)</span>
+                            <p class="text-slate-100 font-medium">"${escapeHtml(a.written_uk)}"</p>
+                            <div class="flex gap-1.5">
+                                <button onclick="speakEncoded('${encWritten}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
+                                <button onclick="openCoachEncoded('${encWritten}','','Scandisci bene le consonanti finali.')" class="px-2 py-1 rounded-lg bg-slate-700 text-white text-[11px] font-bold">🎯 Pratica</button>
+                            </div>
+                        </div>
+                    </div>
+                `);
+            }
+
+            if (open.structure && isFeatureLoaded(a, "structure")) {
+                panels.push(`<div class="bg-amber-950/30 border border-amber-800/50 rounded-xl p-2.5 text-amber-200"><strong>💡 Riflessione sulla struttura:</strong> ${escapeHtml(a.structure_reflection)}</div>`);
+            }
+
+            if (open.pronunciation && isFeatureLoaded(a, "pronunciation")) {
+                const encOrig = encodeURIComponent(msg.text || "");
+                const notes = (a.pronunciation_notes || []).map(p => `
+                    <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2">
+                        <div class="min-w-0">
+                            <span class="font-bold text-white">${escapeHtml(p.word)}</span>
+                            <span class="font-mono text-rose-400 ml-1">${escapeHtml(p.ipa)}</span>
+                            <p class="text-[11px] text-slate-400">${escapeHtml(p.tip_it)}</p>
+                        </div>
+                        <div class="flex gap-1 shrink-0">
+                            <button onclick="speakEncoded('${encodeURIComponent(p.word)}', 0.85)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">🔊</button>
+                            <button onclick="openCoachEncoded('${encodeURIComponent(p.word)}','${encodeURIComponent(p.ipa)}','${encodeURIComponent(p.tip_it)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                        </div>
+                    </div>
+                `).join("");
+                panels.push(`
+                    <div class="space-y-1.5">
+                        ${notes}
+                        <button onclick="openCoachEncoded('${encOrig}','','Ripeti tutta la frase con ritmo britannico.')" class="w-full py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200">🎯 Pratica tutta la frase nel Coach</button>
+                    </div>
+                `);
+            }
+
+            if (open.vocab && isFeatureLoaded(a, "vocab")) {
+                const vocabHtml = (a.vocab_upgrades || []).map(v => `
+                    <div class="bg-indigo-950/40 border border-indigo-900/60 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="font-bold text-indigo-200">${escapeHtml(v.term)}</span>
+                            <span class="text-[10px] px-1 py-0.5 rounded bg-indigo-900 text-indigo-200 ml-1">${escapeHtml(v.level || "B2")}</span>
+                            <span class="font-mono text-[11px] text-rose-300 ml-1">${escapeHtml(v.ipa || "")}</span>
+                            <p class="text-[11px] text-slate-300">${escapeHtml(v.meaning_it)}</p>
+                            ${v.example ? `<p class="text-[11px] text-slate-400 italic mt-0.5">"${escapeHtml(v.example)}"</p>` : ""}
+                        </div>
+                        <button onclick="speakEncoded('${encodeURIComponent(v.term)}', 1.0)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">🔊</button>
+                    </div>
+                `).join("");
+                panels.push(vocabHtml || `<div class="text-slate-400 text-xs">Nessun upgrade suggerito per questa frase.</div>`);
+            }
+
+            return `
+                <div class="mt-1.5 flex flex-wrap justify-end gap-1.5 max-w-full">
+                    ${pillHtml}
+                    ${starBtn}
+                </div>
+                ${panels.length ? `<div class="mt-2 w-full bg-slate-900 border border-slate-800 rounded-2xl p-2.5 space-y-2 text-xs">${panels.join("")}</div>` : ""}
+            `;
+        }
+
+        function speakByMsgIndex(idx, rate) {
+            if (state.messages[idx]) speakText(state.messages[idx].text, rate);
+        }
+
+        function buildAnalysisHtml(item, openDefault) {
+            const sections = [];
+
+            if (Array.isArray(item.corrections)) {
+                const hasErr = item.corrections.length > 0;
+                sections.push(hasErr
+                    ? item.corrections.map(c => `
+                        <div class="bg-rose-950/40 border border-rose-900/60 rounded-xl p-2.5 space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-rose-300">${escapeHtml(c.category)}</span>
+                                <span class="line-through text-rose-400">${escapeHtml(c.original)}</span>
+                                <span class="text-slate-500">→</span>
+                                <span class="text-emerald-300 font-bold">${escapeHtml(c.corrected)}</span>
+                            </div>
+                            <p class="text-slate-300 leading-snug">${escapeHtml(c.explanation)}</p>
+                        </div>
+                    `).join("")
+                    : `<div class="bg-emerald-950/40 border border-emerald-900/60 text-emerald-300 rounded-xl p-2.5">✅ Nessun errore grammaticale rilevante!</div>`
+                );
+            }
+
+            if (item.spoken_uk || item.written_uk) {
+                const encSpoken = encodeURIComponent(item.spoken_uk || "");
+                const encWritten = encodeURIComponent(item.written_uk || "");
+                sections.push(`
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+                            <span class="text-[10px] font-bold uppercase text-emerald-400">🗣️ Parlato Naturale (UK)</span>
+                            <p class="text-slate-100 font-medium">"${escapeHtml(item.spoken_uk || "")}"</p>
+                            <div class="flex gap-1.5">
+                                <button onclick="speakEncoded('${encSpoken}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
+                                <button onclick="openCoachEncoded('${encSpoken}','','Ripeti con ritmo naturale UK.')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                            </div>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+                            <span class="text-[10px] font-bold uppercase text-indigo-400">✍️ Scritto Formale (UK)</span>
+                            <p class="text-slate-100 font-medium">"${escapeHtml(item.written_uk || "")}"</p>
+                            <div class="flex gap-1.5">
+                                <button onclick="speakEncoded('${encWritten}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
+                                <button onclick="openCoachEncoded('${encWritten}','','Scandisci bene le consonanti finali.')" class="px-2 py-1 rounded-lg bg-slate-700 text-white text-[11px] font-bold">🎯 Pratica</button>
+                            </div>
+                        </div>
+                    </div>
+                `);
+            }
+
+            if (item.structure_reflection) {
+                sections.push(`<div class="bg-amber-950/30 border border-amber-800/50 rounded-xl p-2.5 text-amber-200"><strong>💡 Riflessione:</strong> ${escapeHtml(item.structure_reflection)}</div>`);
+            }
+
+            if (Array.isArray(item.pronunciation_notes) && item.pronunciation_notes.length > 0) {
+                sections.push(`<div class="space-y-1.5">${item.pronunciation_notes.map(p => `
+                    <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2">
+                        <div class="min-w-0">
+                            <span class="font-bold text-white">${escapeHtml(p.word)}</span>
+                            <span class="font-mono text-rose-400 ml-1">${escapeHtml(p.ipa)}</span>
+                            <p class="text-[11px] text-slate-400">${escapeHtml(p.tip_it)}</p>
+                        </div>
+                        <button onclick="openCoachEncoded('${encodeURIComponent(p.word)}','${encodeURIComponent(p.ipa)}','${encodeURIComponent(p.tip_it)}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                    </div>
+                `).join("")}</div>`);
+            }
+
+            if (Array.isArray(item.vocab_upgrades) && item.vocab_upgrades.length > 0) {
+                sections.push(`<div class="space-y-1.5">${item.vocab_upgrades.map(v => `
+                    <div class="bg-indigo-950/40 border border-indigo-900/60 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="font-bold text-indigo-200">${escapeHtml(v.term)}</span>
+                            <span class="text-[10px] px-1 py-0.5 rounded bg-indigo-900 text-indigo-200 ml-1">${escapeHtml(v.level || "B2")}</span>
+                            <span class="font-mono text-[11px] text-rose-300 ml-1">${escapeHtml(v.ipa || "")}</span>
+                            <p class="text-[11px] text-slate-300">${escapeHtml(v.meaning_it)}</p>
+                        </div>
+                        <button onclick="speakEncoded('${encodeURIComponent(v.term)}', 1.0)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">🔊</button>
+                    </div>
+                `).join("")}</div>`);
+            }
+
+            const bodyHtml = sections.length > 0
+                ? sections.join("")
+                : `<p class="text-slate-400">Nessun approfondimento salvato per questa frase (usa i pulsanti sotto la frase in chat per generarli).</p>`;
+
+            return `
+                <details ${openDefault ? "open" : ""} class="mt-2 w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden text-xs">
+                    <summary class="cursor-pointer px-3 py-2.5 bg-slate-800/60 flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-200">🔍 Dettagli (${item.accuracy || 85}%)</span>
+                        <button type="button" onclick="event.preventDefault(); toggleStar('${item.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold ${item.starred ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-slate-300"}">
+                            ${item.starred ? "⭐ Salvata" : "☆ Salva"}
+                        </button>
+                    </summary>
+                    <div class="p-3 space-y-3">
+                        ${bodyHtml}
+                    </div>
+                </details>
+            `;
+        }
+
+        function speakEncoded(enc, rate) { speakText(decodeURIComponent(enc), rate); }
+        function openCoachEncoded(t, i, tip) { openCoachModal(decodeURIComponent(t), decodeURIComponent(i), decodeURIComponent(tip)); }
+
+        // ============================================================
+        // 9. COACH DI PRONUNCIA BRITISH
+        // ============================================================
+        function openCoachModal(text, ipa, tip) {
+            unlockAudioForAndroid();
+            coachTarget = { text, ipa, tip };
+            document.getElementById("coachTargetText").textContent = text;
+            const iEl = document.getElementById("coachIpaText");
+            const tEl = document.getElementById("coachTipText");
+            if (ipa) { iEl.textContent = `IPA: ${ipa}`; iEl.classList.remove("hidden"); } else iEl.classList.add("hidden");
+            if (tip) { tEl.textContent = `💡 ${tip}`; tEl.classList.remove("hidden"); } else tEl.classList.add("hidden");
+            document.getElementById("coachResultBox").classList.add("hidden");
+            document.getElementById("coachMicStatus").textContent = "Tocca il microfono e ripeti la frase";
+            document.getElementById("coachModal").classList.remove("hidden");
+            document.getElementById("coachModal").classList.add("flex");
+        }
+
+        function closeCoachModal() {
+            if (coachRecognition && isCoachListening) coachRecognition.stop();
+            window.speechSynthesis.cancel();
+            document.getElementById("coachModal").classList.add("hidden");
+            document.getElementById("coachModal").classList.remove("flex");
+        }
+
+        function speakCoachTarget(rate) { speakText(coachTarget.text, rate); }
+
+        function toggleCoachMic() {
+            unlockAudioForAndroid();
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) { showToast("Microfono non supportato.", "error"); return; }
+            if (isCoachListening && coachRecognition) { coachRecognition.stop(); return; }
+
+            coachRecognition = new SR();
+            coachRecognition.lang = "en-GB";
+            coachRecognition.continuous = false;
+            coachRecognition.interimResults = false;
+
+            const btn = document.getElementById("coachMicBtn");
+            const status = document.getElementById("coachMicStatus");
+
+            coachRecognition.onstart = () => {
+                isCoachListening = true;
+                window.speechSynthesis.cancel();
+                btn.classList.add("mic-pulse");
+                status.textContent = "Sto ascoltando...";
+            };
+            coachRecognition.onresult = (e) => evaluatePronunciation(coachTarget.text, e.results[0][0].transcript);
+            coachRecognition.onerror = () => { status.textContent = "Non ho sentito bene. Riprova!"; };
+            coachRecognition.onend = () => { isCoachListening = false; btn.classList.remove("mic-pulse"); };
+            coachRecognition.start();
+        }
+
+        function evaluatePronunciation(target, heard) {
+            const clean = s => s.toLowerCase().replace(/[^\w\s']/g, "").trim().split(/\s+/).filter(Boolean);
+            const tWords = clean(target), hWords = clean(heard);
+            let ok = 0;
+            document.getElementById("coachDiffWords").innerHTML = tWords.map(w => {
+                const match = hWords.includes(w);
+                if (match) ok++;
+                return match
+                    ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-semibold">${escapeHtml(w)}</span>`
+                    : `<span class="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold">${escapeHtml(w)}</span>`;
+            }).join("");
+
+            const score = tWords.length ? Math.round((ok / tWords.length) * 100) : 0;
+            document.getElementById("coachScoreBadge").textContent = `${score}%`;
+            document.getElementById("coachHeardText").textContent = `Ho sentito: "${heard}"`;
+            document.getElementById("coachPhoneticTip").textContent = score >= 90
+                ? "🇬🇧 Ottima pronuncia britannica!"
+                : "🇬🇧 Riascolta a 0.75x le parole in ambra: cura le vocali lunghe UK e non pronunciare la 'R' a fine sillaba.";
+            document.getElementById("coachResultBox").classList.remove("hidden");
+            document.getElementById("coachMicStatus").textContent = "Tocca il microfono per riprovare";
+        }
+
+        // ============================================================
+        // 10. FINE LEZIONE, ARCHIVIO, PROGRESSI & BACKUP
+        // ============================================================
+        function persistPhraseAndVocab(msg, ai) {
+            const store = loadStore();
+            store.phrases.unshift({
+                id: msg.id,
+                date: new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+                level: state.level,
+                mode: msg.mode,
+                originalText: msg.text,
+                starred: false,
+                accuracy: ai.turn_accuracy || 85,
+                corrections: ai.corrections ?? null,
+                spoken_uk: ai.spoken_uk ?? null,
+                written_uk: ai.written_uk ?? null,
+                structure_reflection: ai.structure_reflection ?? null,
+                pronunciation_notes: ai.pronunciation_notes ?? null,
+                vocab_upgrades: ai.vocab_upgrades ?? null
+            });
+            (ai.vocab_upgrades || []).forEach(v => {
+                if (!store.vocab.some(x => x.term.toLowerCase() === v.term.toLowerCase())) {
+                    store.vocab.unshift(v);
+                }
+            });
+            saveStore(store);
+        }
+
+        function toggleStar(id) {
+            const store = loadStore();
+            const p = store.phrases.find(x => x.id === id);
+            if (p) { p.starred = !p.starred; saveStore(store); }
+            const m = state.messages.find(x => x.id === id);
+            if (m) m.starred = p ? p.starred : !m.starred;
+            renderChat(false);
+            renderArchiveTab();
+        }
+
+        function addXp(pts) {
+            const store = loadStore();
+            store.xp = (store.xp || 0) + pts;
+            let newLvl = store.level || "B1";
+            for (const l of CEFR_LEVELS) {
+                if (store.xp >= XP_THRESHOLDS[l] && CEFR_LEVELS.indexOf(l) > CEFR_LEVELS.indexOf(newLvl)) {
+                    newLvl = l;
+                    showToast(`🎉 Livello sbloccato: ${l}!`, "success");
+                }
+            }
+            store.level = newLvl;
+            state.level = newLvl;
+            document.getElementById("levelSelect").value = newLvl;
+            saveStore(store);
+            updateXpUI();
+        }
+
+        function updateXpUI() {
+            const store = loadStore();
+            const xp = store.xp || 0;
+            const idx = CEFR_LEVELS.indexOf(state.level);
+            const floor = XP_THRESHOLDS[state.level] || 0;
+            const ceil = idx < CEFR_LEVELS.length - 1 ? XP_THRESHOLDS[CEFR_LEVELS[idx + 1]] : floor + 200;
+            const pct = Math.min(100, Math.max(8, Math.round(((xp - floor) / (ceil - floor)) * 100)));
+
+            document.getElementById("headerLevelBadge").textContent = state.level;
+            document.getElementById("headerXpText").textContent = `${xp} XP`;
+            document.getElementById("headerXpBar").style.width = `${pct}%`;
+        }
+
+        async function finishAndSummarizeLesson() {
+            const userMsgs = state.messages.filter(m => m.role === "user");
+            if (userMsgs.length === 0) { showToast("Fai almeno uno scambio prima di riepilogare.", "info"); return; }
+            const apiKey = localStorage.getItem(API_KEY_STORAGE) || "";
+            if (!apiKey) { openSettingsModal(); return; }
+
+            window.speechSynthesis.cancel();
+            switchTab("archivio");
+            document.getElementById("summaryLoadingBox").classList.remove("hidden");
+            document.getElementById("lastSummaryCard").classList.add("hidden");
+
+            const avgAcc = state.sessionAccuracies.length
+                ? Math.round(state.sessionAccuracies.reduce((a, b) => a + b, 0) / state.sessionAccuracies.length)
+                : 85;
+
+            try {
+                const tr = state.messages.slice(-12).map(m => `${m.role === "user" ? "Studente" : "Tutor"}: ${m.text}`).join("\n");
+                const sumPrompt = `Crea un riepilogo didattico conciso in ITALIANO per progredire da B1 a C1 (${state.level}, ${state.scenario}).
+Restituisci SOLO JSON valido con le chiavi:
+- overall_feedback: stringa (max 2 frasi)
+- sentence_rules: array di max 3 brevi regole pratiche
+- next_level_tip: stringa (1 consiglio breve)
+
+Trascrizione:
+${tr}`;
+                const sum = await callInteractionsFallback(sumPrompt, apiKey);
+
+                const store = loadStore();
+                store.lastSummary = { ...sum, accuracy: avgAcc };
+                store.lessons.unshift({
+                    date: new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+                    level: state.level,
+                    scenario: state.scenario,
+                    turns: userMsgs.length,
+                    accuracy: avgAcc,
+                    feedback: sum.overall_feedback
+                });
+                saveStore(store);
+                addXp(30);
+                document.getElementById("summaryLoadingBox").classList.add("hidden");
+                renderArchiveTab();
+                showToast("Lezione salvata nei progressi!", "success");
+            } catch (e) {
+                document.getElementById("summaryLoadingBox").classList.add("hidden");
+                showToast("Errore durante il riepilogo.", "error");
+            }
+        }
+
+        function setArchiveFilter(f) {
+            state.archiveFilter = f;
+            document.querySelectorAll(".filter-btn").forEach(b => {
+                b.className = b.dataset.filter === f
+                    ? "filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-rose-600 text-white"
+                    : "filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-slate-800 text-slate-300";
+            });
+            renderArchiveTab();
+        }
+
+        function renderArchiveTab() {
+            const store = loadStore();
+            if (store.lastSummary) {
+                document.getElementById("lastSummaryCard").classList.remove("hidden");
+                document.getElementById("sumAccuracyBadge").textContent = `${store.lastSummary.accuracy}%`;
+                document.getElementById("sumFeedbackText").textContent = store.lastSummary.overall_feedback;
+                document.getElementById("sumRulesList").innerHTML = (store.lastSummary.sentence_rules || []).map(r => `<li>• ${escapeHtml(r)}</li>`).join("");
+                document.getElementById("sumNextTipText").textContent = `🚀 ${store.lastSummary.next_level_tip}`;
+            }
+
+            let list = store.phrases || [];
+            if (state.archiveFilter === "starred") list = list.filter(p => p.starred);
+            else if (state.archiveFilter === "grammar") list = list.filter(p => p.corrections && p.corrections.length > 0);
+            else if (state.archiveFilter === "spoken_written") list = list.filter(p => p.spoken_uk && p.written_uk);
+
+            const el = document.getElementById("archiveList");
+            if (list.length === 0) {
+                el.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Nessuna frase in questo filtro.</p>`;
+            } else {
+                el.innerHTML = list.map(p => `
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
+                        <p class="text-[11px] text-slate-400 mb-1">${escapeHtml(p.date)} • ${escapeHtml(p.level)}</p>
+                        <p class="text-sm font-semibold text-white mb-1">"${escapeHtml(p.originalText)}"</p>
+                        ${buildAnalysisHtml(p, false)}
+                    </div>
+                `).join("");
+            }
+        }
+
+        function renderProgressTab() {
+            const store = loadStore();
+            document.getElementById("progXpBadge").textContent = `${store.xp || 0} XP`;
+            document.getElementById("kpiLessons").textContent = store.lessons.length;
+            document.getElementById("kpiPhrases").textContent = store.phrases.length;
+            document.getElementById("kpiVocab").textContent = store.vocab.length;
+
+            const accs = store.phrases.map(p => p.accuracy).filter(n => typeof n === "number");
+            document.getElementById("kpiAccuracy").textContent = accs.length ? `${Math.round(accs.reduce((a, b) => a + b, 0) / accs.length)}%` : "—";
+
+            const currIdx = CEFR_LEVELS.indexOf(state.level);
+            document.getElementById("cefrRoadmap").innerHTML = CEFR_LEVELS.map((l, i) => `
+                <div class="rounded-xl p-2 text-center border ${i === currIdx ? "bg-rose-600 text-white border-rose-500" : i < currIdx ? "bg-emerald-950/50 text-emerald-300 border-emerald-800" : "bg-slate-950 text-slate-500 border-slate-800"}">
+                    <span class="block text-xs font-extrabold">${l}</span>
+                    <span class="block text-[9px] opacity-80">${XP_THRESHOLDS[l]}</span>
+                </div>
+            `).join("");
+
+            // Grafico SVG
+            const lessons = store.lessons.slice(0, 8).reverse();
+            const c = document.getElementById("svgChartContainer");
+            if (lessons.length === 0) {
+                c.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Completa una lezione per vedere il grafico.</p>`;
+            } else {
+                const w = 360, h = 130, px = 28, py = 20;
+                const iw = w - px * 2, ih = h - py * 2;
+                const step = lessons.length > 1 ? iw / (lessons.length - 1) : 0;
+                const pts = lessons.map((l, i) => ({
+                    x: lessons.length > 1 ? px + i * step : w / 2,
+                    y: py + ih - (l.accuracy / 100) * ih,
+                    acc: l.accuracy
+                }));
+                c.innerHTML = `
+                    <svg viewBox="0 0 ${w} ${h}" class="w-full h-36">
+                        <line x1="${px}" y1="${py}" x2="${w - px}" y2="${py}" stroke="#1e293b" stroke-dasharray="3"/>
+                        <line x1="${px}" y1="${h - py}" x2="${w - px}" y2="${h - py}" stroke="#334155"/>
+                        ${pts.length > 1 ? `<polyline fill="none" stroke="#e11d48" stroke-width="2.5" points="${pts.map(p => `${p.x},${p.y}`).join(" ")}"/>` : ""}
+                        ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="#10b981"/><text x="${p.x}" y="${p.y - 8}" text-anchor="middle" font-size="9" fill="#cbd5e1">${p.acc}%</text>`).join("")}
+                    </svg>
+                `;
+            }
+
+            // Vocabolario
+            document.getElementById("vocabCountBadge").textContent = `${store.vocab.length} voci`;
+            document.getElementById("vocabList").innerHTML = store.vocab.length === 0
+                ? `<p class="text-xs text-slate-500">Nessun vocabolo salvato.</p>`
+                : store.vocab.slice(0, 30).map(v => `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-xs font-bold text-white">${escapeHtml(v.term)}</span>
+                            <span class="text-[10px] font-mono text-rose-400 ml-1">${escapeHtml(v.ipa || "")}</span>
+                            <p class="text-[11px] text-slate-400">${escapeHtml(v.meaning_it)}</p>
+                        </div>
+                        <div class="flex gap-1 shrink-0">
+                            <button onclick="speakEncoded('${encodeURIComponent(v.term)}', 1.0)" class="w-9 h-9 rounded-lg bg-slate-800 text-xs">🔊</button>
+                            <button onclick="openCoachEncoded('${encodeURIComponent(v.term)}','${encodeURIComponent(v.ipa || "")}','Ripeti con accento UK.')" class="w-9 h-9 rounded-lg bg-rose-600 text-xs">🎯</button>
+                        </div>
+                    </div>
+                `).join("");
+
+            // Storico Lezioni
+            document.getElementById("lessonHistoryList").innerHTML = store.lessons.length === 0
+                ? `<p class="text-xs text-slate-500">Nessuna lezione completata.</p>`
+                : store.lessons.map(l => `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-white truncate">${escapeHtml(l.date)} • ${escapeHtml(l.scenario)}</p>
+                            <p class="text-[11px] text-slate-400">${escapeHtml(l.level)} • ${l.turns} turni</p>
+                        </div>
+                        <span class="text-xs font-extrabold text-emerald-400 shrink-0">${l.accuracy}%</span>
+                    </div>
+                `).join("");
+        }
+
+        // ============================================================
+        // 11. IMPOSTAZIONI, BACKUP, MODAL & UTILITY
+        // ============================================================
+        function openSettingsModal() {
+            document.getElementById("apiKeyInput").value = localStorage.getItem(API_KEY_STORAGE) || "";
+            document.getElementById("settingsModal").classList.remove("hidden");
+            document.getElementById("settingsModal").classList.add("flex");
+        }
+
+        function closeSettingsModal() {
+            document.getElementById("settingsModal").classList.add("hidden");
+            document.getElementById("settingsModal").classList.remove("flex");
+        }
+
+        function saveSettings() {
+            const key = document.getElementById("apiKeyInput").value.trim();
+            localStorage.setItem(API_KEY_STORAGE, key);
+            closeSettingsModal();
+            showToast("Impostazioni salvate!", "success");
+        }
+
+        function testSelectedVoice() {
+            speakText("Hello! This is your British English tutor voice.", null);
+        }
+
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(loadStore(), null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `brittutor-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Backup JSON esportato!", "success");
+        }
+
+        function importBackupJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const r = new FileReader();
+            r.onload = (ev) => {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    saveStore(data);
+                    state.level = data.level || "B1";
+                    document.getElementById("levelSelect").value = state.level;
+                    updateXpUI();
+                    renderProgressTab();
+                    showToast("Backup importato!", "success");
+                } catch (err) { showToast("File JSON non valido.", "error"); }
+            };
+            r.readAsText(file);
+            e.target.value = "";
+        }
+
+        function requestResetData() {
+            document.getElementById("confirmTitle").textContent = "Azzerare tutti i dati?";
+            document.getElementById("confirmText").textContent = "Cancellerai XP, lezioni, archivio frasi e vocabolario salvati sul telefono.";
+            confirmCb = () => {
+                localStorage.removeItem(STORAGE_KEY);
+                state.level = "B1";
+                document.getElementById("levelSelect").value = "B1";
+                updateXpUI();
+                renderProgressTab();
+                showToast("Dati azzerati.", "info");
+            };
+            document.getElementById("confirmModal").classList.remove("hidden");
+            document.getElementById("confirmModal").classList.add("flex");
+        }
+
+        function closeConfirmModal() {
+            document.getElementById("confirmModal").classList.add("hidden");
+            document.getElementById("confirmModal").classList.remove("flex");
+            confirmCb = null;
+        }
+
+        document.getElementById("confirmOkBtn").addEventListener("click", () => {
+            if (typeof confirmCb === "function") confirmCb();
+            closeConfirmModal();
+        });
+
+        function showToast(msg, type = "info") {
+            const c = document.getElementById("toastContainer");
+            const cls = type === "success" ? "bg-emerald-600" : type === "error" ? "bg-rose-600" : "bg-slate-800 border border-slate-700";
+            const el = document.createElement("div");
+            el.className = `${cls} text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl text-center transition-opacity duration-300`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => { el.classList.add("opacity-0"); setTimeout(() => el.remove(), 300); }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return "";
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>

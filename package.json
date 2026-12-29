@@ -1,0 +1,12 @@
+{
+  "name": "brittutor-ai",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node serve.mjs",
+    "start": "node serve.mjs",
+    "build": "echo Static HTML ready",
+    "lint": "node --check serve.mjs"
+  }
+}
