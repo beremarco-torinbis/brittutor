@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="BritTutor">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#0b0e14">
     <title>BritTutor AI</title>
 
     <!-- Web App Manifest & Icone PWA (percorsi relativi compatibili con GitHub Pages) -->
@@ -24,13 +24,24 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
+        :root {
+            --bg-canvas: #0b0e14;
+            --bg-surface: #131823;
+            --bg-elevated: #1a2130;
+            --border-hairline: rgba(148, 163, 184, 0.14);
+            --accent-crimson: #c81e45;
+            --accent-brass: #d4a359;
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
         html, body {
-            font-family: 'Inter', sans-serif;
-            background-color: #0f172a;
-            color: #f8fafc;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-canvas);
+            background-image: radial-gradient(ellipse 85% 42% at 50% 0%, rgba(200, 30, 69, 0.09), transparent 68%);
+            color: #eef2f7;
             height: 100dvh;
             width: 100%;
             margin: 0;
@@ -38,12 +49,29 @@
             overflow: hidden;
             overscroll-behavior-y: none;
             -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .font-editorial {
+            font-family: 'Fraunces', Georgia, serif;
+            font-optical-sizing: auto;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
         }
 
         /* Scrollbar sottile */
         .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
         .custom-scroll::-webkit-scrollbar-track { background: transparent; }
-        .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
         /* Animazioni Avatar */
         @keyframes breathe {
@@ -84,44 +112,44 @@
             position: absolute;
             inset: -4px;
             border-radius: 9999px;
-            background-color: #e11d48;
+            background-color: #c81e45;
             animation: pulseRing 1.3s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
             z-index: -1;
         }
     </style>
 </head>
-<body class="flex flex-col bg-slate-950 text-slate-100 select-none">
+<body class="flex flex-col bg-[#0b0e14] text-[#eef2f7] select-none">
 
-    <!-- ==================== HEADER COMPATTO ==================== -->
-    <header class="shrink-0 bg-slate-900 border-b border-slate-800 px-3 py-2 z-20">
-        <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+    <!-- ==================== HEADER EDITORIALE COMPATTO ==================== -->
+    <header class="shrink-0 bg-[#0e131d]/95 backdrop-blur-md border-b border-white/[0.08] px-3 sm:px-4 py-2 z-20">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
             <!-- Brand + Livello XP -->
-            <div class="flex items-center gap-2 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-rose-600/20 border border-rose-500/30 flex items-center justify-center text-lg shrink-0">🇬🇧</div>
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#c81e45]/25 to-[#d4a359]/15 border border-[#d4a359]/30 flex items-center justify-center text-base shrink-0 shadow-sm">🇬🇧</div>
                 <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                        <h1 class="text-sm font-extrabold tracking-tight text-white truncate">BritTutor AI</h1>
-                        <span id="headerLevelBadge" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">B1</span>
+                    <div class="flex items-baseline gap-2">
+                        <h1 class="font-editorial text-[16px] sm:text-[17px] font-bold tracking-tight text-white truncate">BritTutor</h1>
+                        <span id="headerLevelBadge" class="font-mono-code text-[11px] font-semibold text-[#e5be7a] tracking-wide">B1</span>
                     </div>
-                    <div class="flex items-center gap-1.5 mt-0.5">
-                        <div class="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                            <div id="headerXpBar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 10%"></div>
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <div class="w-16 sm:w-20 h-1 bg-white/10 rounded-full overflow-hidden">
+                            <div id="headerXpBar" class="h-full bg-gradient-to-r from-[#c81e45] to-[#e5be7a] rounded-full transition-all duration-500" style="width: 10%"></div>
                         </div>
-                        <span id="headerXpText" class="text-[10px] text-slate-400 font-medium">0 XP</span>
+                        <span id="headerXpText" class="font-mono-code text-[10px] text-slate-400">0 XP</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Toggle Eloise / Arthur + Installa App + Ingranaggio Impostazioni -->
+            <!-- Toggle Eloise / Arthur + Installa App + Impostazioni -->
             <div class="flex items-center gap-1.5 shrink-0">
-                <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800">
-                    <button id="btnEloise" onclick="selectTutor('eloise')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-rose-600 text-white min-h-[34px]">Eloise</button>
-                    <button id="btnArthur" onclick="selectTutor('arthur')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition min-h-[34px]">Arthur</button>
+                <div class="flex items-center bg-[#090c12] p-0.5 rounded-xl border border-white/[0.09]">
+                    <button id="btnEloise" onclick="selectTutor('eloise')" class="px-2.5 sm:px-3 py-1.5 rounded-[10px] text-xs font-semibold transition-all duration-200 bg-[#c81e45] text-white min-h-[34px]">Eloise</button>
+                    <button id="btnArthur" onclick="selectTutor('arthur')" class="px-2.5 sm:px-3 py-1.5 rounded-[10px] text-xs font-medium text-slate-400 hover:text-white transition-all duration-200 min-h-[34px]">Arthur</button>
                 </div>
-                <button id="pwaInstallHeaderBtn" type="button" onclick="triggerPwaInstall()" aria-label="Installa BritTutor come App" title="Installa come App" class="hidden h-10 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold items-center justify-center gap-1 transition shadow-sm">
+                <button id="pwaInstallHeaderBtn" type="button" onclick="triggerPwaInstall()" aria-label="Installa BritTutor come App" title="Installa come App" class="hidden h-10 px-2.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold items-center justify-center gap-1 transition">
                     <span>📲</span><span class="hidden sm:inline">Installa</span>
                 </button>
-                <button onclick="openSettingsModal()" aria-label="Impostazioni" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-base transition">
+                <button onclick="openSettingsModal()" aria-label="Impostazioni" class="w-10 h-10 rounded-xl bg-[#161c29] hover:bg-[#1e2638] border border-white/[0.09] flex items-center justify-center text-base transition">
                     ⚙️
                 </button>
             </div>
@@ -129,42 +157,46 @@
     </header>
 
     <!-- ==================== AREA PRINCIPALE (FLEX-1) ==================== -->
-    <main class="flex-1 min-h-0 relative max-w-4xl w-full mx-auto flex flex-col">
+    <main class="flex-1 min-h-0 relative max-w-5xl w-full mx-auto flex flex-col">
 
         <!-- ========================================================= -->
         <!-- SCHEDA 1: LEZIONE LIVE                                    -->
         <!-- ========================================================= -->
         <section id="tab-lezione" class="flex-1 min-h-0 flex flex-col">
-            <!-- Barra Rapida QCER + Scenario + Termina -->
-            <div class="shrink-0 bg-slate-900/70 border-b border-slate-800/80 px-3 py-2 flex items-center gap-2 overflow-x-auto custom-scroll">
-                <select id="levelSelect" onchange="onLevelChange()" class="bg-slate-800 border border-slate-700 text-slate-100 text-xs font-semibold rounded-lg px-2 py-1.5 min-h-[36px] focus:outline-none focus:ring-1 focus:ring-rose-500">
+            <!-- Barra Rapida QCER + Scenario + Riepiloga -->
+            <div class="shrink-0 bg-[#101520]/90 border-b border-white/[0.07] px-3 sm:px-4 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <select id="levelSelect" onchange="onLevelChange()" class="bg-[#171e2c] border border-white/[0.1] text-slate-100 text-xs font-semibold rounded-xl px-2.5 py-1.5 min-h-[38px] focus:outline-none focus:border-[#d4a359]/60">
                     <option value="B1" selected>B1 Preliminary</option>
                     <option value="B1+">B1+ Bridge</option>
                     <option value="B2">B2 First</option>
                     <option value="B2+">B2+ Upper</option>
                     <option value="C1">C1 Advanced</option>
                 </select>
-                <select id="scenarioSelect" onchange="onScenarioChange()" class="flex-1 min-w-[130px] bg-slate-800 border border-slate-700 text-slate-100 text-xs font-medium rounded-lg px-2 py-1.5 min-h-[36px] focus:outline-none focus:ring-1 focus:ring-rose-500">
-                    <option value="Vita quotidiana (B1)">☕ Vita quotidiana</option>
+                <select id="scenarioSelect" onchange="onScenarioChange()" class="flex-1 min-w-[140px] bg-[#171e2c] border border-white/[0.1] text-slate-100 text-xs font-medium rounded-xl px-2.5 py-1.5 min-h-[38px] focus:outline-none focus:border-[#d4a359]/60">
+                    <option value="Cinema & Serie TV (UK e Internazionale)">🎬 Cinema &amp; Serie TV</option>
+                    <option value="Attualità & Notizie dal Mondo">📰 Attualità &amp; Notizie</option>
+                    <option value="Letteratura, Libri & Autori">📚 Letteratura &amp; Libri</option>
+                    <option value="Politica, Società & Cultura">🏛️ Politica &amp; Società</option>
+                    <option value="Vita quotidiana (B1)" selected>☕ Vita quotidiana</option>
                     <option value="Colloquio e Lavoro a Londra">💼 Colloquio / Lavoro</option>
                     <option value="Dibattito e Opinioni (B2 First)">💬 Dibattito B2</option>
                     <option value="Writing e Registro Formale (C1 Advanced)">✍️ Registro Formale C1</option>
                 </select>
-                <button onclick="finishAndSummarizeLesson()" class="shrink-0 px-3 py-1.5 min-h-[36px] rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow-sm">
+                <button onclick="finishAndSummarizeLesson()" class="shrink-0 px-3.5 py-1.5 min-h-[38px] rounded-xl bg-gradient-to-r from-[#c81e45] to-[#a91638] hover:brightness-110 text-white text-xs font-semibold transition shadow-sm">
                     🎓 Riepiloga
                 </button>
             </div>
 
-            <!-- Strip Videochiamata Tutor Compatta (mobile-friendly) -->
-            <div class="shrink-0 bg-slate-900/90 border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-3">
+            <!-- Strip Tutor Compatta & Elegante -->
+            <div class="shrink-0 bg-[#121722]/90 border-b border-white/[0.06] px-3 sm:px-4 py-2 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    <!-- Mini Video Box SVG -->
-                    <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-gradient-to-b from-slate-800 to-slate-950 border border-slate-700 shrink-0 flex items-end justify-center">
+                    <!-- Portrait Box SVG -->
+                    <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden bg-gradient-to-b from-[#1f283b] via-[#151c2a] to-[#0c1018] ring-1 ring-[#d4a359]/30 shrink-0 flex items-end justify-center shadow-inner">
                         <!-- Avatar Eloise -->
                         <svg id="svgEloise" viewBox="0 0 120 120" class="w-full h-full">
                             <g class="avatar-breathe">
                                 <path d="M26 54 C24 26, 38 14, 60 14 C82 14, 96 26, 94 54 C96 78, 92 98, 86 108 L34 108 C28 98, 24 78, 26 54 Z" fill="#4A2C20"/>
-                                <path d="M18 120 C20 92, 36 84, 60 84 C84 84, 100 92, 102 120 Z" fill="#e11d48"/>
+                                <path d="M18 120 C20 92, 36 84, 60 84 C84 84, 100 92, 102 120 Z" fill="#c81e45"/>
                                 <path d="M46 84 L60 108 L74 84 Z" fill="#f8fafc"/>
                                 <rect x="52" y="68" width="16" height="20" rx="7" fill="#f5cbb0"/>
                                 <rect x="36" y="24" width="48" height="54" rx="24" fill="#f9d6be"/>
@@ -188,9 +220,9 @@
                         <!-- Avatar Arthur -->
                         <svg id="svgArthur" viewBox="0 0 120 120" class="hidden w-full h-full">
                             <g class="avatar-breathe">
-                                <path d="M16 120 C18 92, 34 84, 60 84 C86 84, 102 92, 104 120 Z" fill="#1e3a8a"/>
+                                <path d="M16 120 C18 92, 34 84, 60 84 C86 84, 102 92, 104 120 Z" fill="#1e3a6e"/>
                                 <path d="M46 84 L60 108 L74 84 Z" fill="#f8fafc"/>
-                                <path d="M57 88 L63 88 L62 110 L60 116 L58 110 Z" fill="#e11d48"/>
+                                <path d="M57 88 L63 88 L62 110 L60 116 L58 110 Z" fill="#c81e45"/>
                                 <rect x="52" y="68" width="16" height="20" rx="7" fill="#f1c2a0"/>
                                 <rect x="36" y="24" width="48" height="54" rx="23" fill="#f7d0b3"/>
                                 <path d="M35 46 C34 22, 46 14, 61 14 C78 14, 86 24, 85 46 C81 34, 72 28, 60 28 C48 28, 40 36, 35 46 Z" fill="#3d2b1f"/>
@@ -216,49 +248,60 @@
 
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
-                            <p id="tutorNameLabel" class="text-sm font-bold text-white truncate">Eloise • UK Tutor</p>
+                            <p id="tutorNameLabel" class="font-editorial text-[15px] font-semibold text-white truncate">Eloise · UK Tutor</p>
                             <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
                         </div>
-                        <p id="avatarStatusText" class="text-xs text-slate-400">Pronta ad ascoltarti (en-GB)</p>
+                        <p id="avatarStatusText" class="text-xs text-slate-400 truncate">Pronta ad ascoltarti (en-GB)</p>
                         <!-- Onde sonore -->
-                        <div id="soundWaveContainer" class="hidden items-center gap-1 h-3.5 mt-1">
-                            <span class="wave-bar w-1 h-full bg-emerald-400 rounded-full"></span>
-                            <span class="wave-bar w-1 h-full bg-emerald-400 rounded-full"></span>
-                            <span class="wave-bar w-1 h-full bg-emerald-400 rounded-full"></span>
-                            <span class="wave-bar w-1 h-full bg-emerald-400 rounded-full"></span>
+                        <div id="soundWaveContainer" class="hidden items-center gap-1 h-3 mt-1">
+                            <span class="wave-bar w-1 h-full bg-[#e5be7a] rounded-full"></span>
+                            <span class="wave-bar w-1 h-full bg-[#e5be7a] rounded-full"></span>
+                            <span class="wave-bar w-1 h-full bg-[#e5be7a] rounded-full"></span>
+                            <span class="wave-bar w-1 h-full bg-[#e5be7a] rounded-full"></span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Controlli rapidi sessione -->
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="quickAudioBtn" onclick="toggleAutoAudio()" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-sm" title="Audio automatico">🔊</button>
-                    <button onclick="startNewSession(true)" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-sm" title="Nuova conversazione">🔄</button>
+                    <button id="quickAudioBtn" onclick="toggleAutoAudio()" class="w-10 h-10 rounded-xl bg-[#181f2e] hover:bg-[#20293d] border border-white/[0.08] flex items-center justify-center text-sm transition" title="Audio automatico">🔊</button>
+                    <button onclick="startNewSession(true)" class="w-10 h-10 rounded-xl bg-[#181f2e] hover:bg-[#20293d] border border-white/[0.08] flex items-center justify-center text-sm transition" title="Nuova conversazione">🔄</button>
                 </div>
             </div>
 
+            <!-- Barra Spunti Culturali Rapidi (Proponi Topic) -->
+            <div class="shrink-0 bg-[#0d111a] border-b border-white/[0.06] px-3 sm:px-4 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-[#d4a359] shrink-0 mr-1">Spunti</span>
+                <button type="button" onclick="proposeInterestingTopic('cinema')" data-topic="cinema" class="topic-btn shrink-0 px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#161c2a] hover:bg-[#1e2638] border border-white/[0.08] text-xs font-medium text-slate-200 transition active:scale-95">🎬 Cinema</button>
+                <button type="button" onclick="proposeInterestingTopic('attualita')" data-topic="attualita" class="topic-btn shrink-0 px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#161c2a] hover:bg-[#1e2638] border border-white/[0.08] text-xs font-medium text-slate-200 transition active:scale-95">📰 Attualità</button>
+                <button type="button" onclick="proposeInterestingTopic('letteratura')" data-topic="letteratura" class="topic-btn shrink-0 px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#161c2a] hover:bg-[#1e2638] border border-white/[0.08] text-xs font-medium text-slate-200 transition active:scale-95">📚 Letteratura</button>
+                <button type="button" onclick="proposeInterestingTopic('politica')" data-topic="politica" class="topic-btn shrink-0 px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#161c2a] hover:bg-[#1e2638] border border-white/[0.08] text-xs font-medium text-slate-200 transition active:scale-95">🏛️ Politica</button>
+                <button type="button" onclick="proposeInterestingTopic('cultura')" data-topic="cultura" class="topic-btn shrink-0 px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#161c2a] hover:bg-[#1e2638] border border-white/[0.08] text-xs font-medium text-slate-200 transition active:scale-95">🇬🇧 Cultura UK</button>
+                <button type="button" onclick="proposeInterestingTopic('sorpresa')" data-topic="sorpresa" class="topic-btn shrink-0 px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#c81e45]/15 hover:bg-[#c81e45]/25 border border-[#c81e45]/35 text-xs font-semibold text-rose-200 transition active:scale-95">✨ Proponi Topic</button>
+            </div>
+
             <!-- Area Messaggi Chat (scrollabile) -->
-            <div id="chatMessages" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3 sm:p-4 space-y-3.5 select-text">
+            <div id="chatMessages" class="flex-1 min-h-0 overflow-y-auto custom-scroll px-3 sm:px-5 py-4 space-y-4 select-text">
                 <!-- Popolato via JS -->
             </div>
 
             <!-- Barra Trascrizione Live -->
-            <div id="liveTranscriptBar" class="hidden shrink-0 px-3 py-2 bg-rose-950/90 border-t border-rose-800 flex items-center justify-between gap-2">
+            <div id="liveTranscriptBar" class="hidden shrink-0 px-3 sm:px-4 py-2 bg-[#2a0e19] border-t border-[#c81e45]/40 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0"></span>
-                    <p id="liveTranscriptText" class="text-xs text-rose-200 font-medium truncate">Sto ascoltando...</p>
+                    <p id="liveTranscriptText" class="text-xs text-rose-100 font-medium truncate">Sto ascoltando...</p>
                 </div>
-                <span id="liveTranscriptHint" class="text-[10px] font-bold uppercase text-rose-400 shrink-0">Tocca 🎤 per fermare</span>
+                <span id="liveTranscriptHint" class="text-[10px] font-bold uppercase tracking-wide text-rose-300 shrink-0">Tocca 🎤 per fermare</span>
             </div>
 
             <!-- Barra di Input (resta sempre sopra la tastiera Android grazie a 100dvh) -->
-            <div class="shrink-0 bg-slate-900 border-t border-slate-800 p-2.5">
-                <form id="chatForm" onsubmit="handleTextSubmit(event)" class="flex items-center gap-2">
-                    <button type="button" id="micBtn" onclick="toggleMicrophone()" aria-label="Parla al microfono" class="relative shrink-0 w-11 h-11 rounded-full bg-slate-800 border border-slate-700 text-white flex items-center justify-center text-lg active:scale-95 transition">
+            <div class="shrink-0 bg-[#0e131d]/95 backdrop-blur-md border-t border-white/[0.08] px-3 sm:px-4 py-2.5">
+                <form id="chatForm" onsubmit="handleTextSubmit(event)" class="flex items-end gap-2">
+                    <button type="button" id="micBtn" onclick="toggleMicrophone()" aria-label="Parla al microfono" class="relative shrink-0 w-11 h-11 rounded-full bg-[#182030] hover:bg-[#222c42] border border-white/[0.1] text-white flex items-center justify-center text-lg active:scale-95 transition">
                         🎤
                     </button>
-                    <textarea id="chatInput" rows="1" autocomplete="off" onkeydown="handleChatInputKeydown(event)" oninput="autoResizeChatInput()" placeholder="Scrivi o parla in inglese (anche frasi lunghe)..." class="flex-1 min-w-0 min-h-[44px] max-h-32 overflow-y-auto resize-none leading-snug rounded-2xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500"></textarea>
-                    <button type="submit" id="sendBtn" class="shrink-0 h-11 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold active:scale-95 transition disabled:opacity-50">
+                    <textarea id="chatInput" rows="1" autocomplete="off" onkeydown="handleChatInputKeydown(event)" oninput="autoResizeChatInput()" placeholder="Scrivi o parla in inglese (anche frasi lunghe)..." class="flex-1 min-w-0 min-h-[44px] max-h-32 overflow-y-auto resize-none leading-snug rounded-2xl bg-[#090c12] border border-white/[0.11] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#d4a359]/60"></textarea>
+                    <button type="submit" id="sendBtn" class="shrink-0 h-11 px-4 rounded-2xl bg-gradient-to-r from-[#c81e45] to-[#a91638] hover:brightness-110 text-white text-sm font-semibold active:scale-95 transition disabled:opacity-50">
                         Invia
                     </button>
                 </form>
@@ -268,38 +311,69 @@
         <!-- ========================================================= -->
         <!-- SCHEDA 2: ARCHIVIO RIPASSO & RIEPILOGO                    -->
         <!-- ========================================================= -->
-        <section id="tab-archivio" class="hidden flex-1 min-h-0 overflow-y-auto custom-scroll p-3 sm:p-4 space-y-4 select-text">
+        <section id="tab-archivio" class="hidden flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 sm:p-5 space-y-5 select-text">
             <!-- Caricamento Riepilogo -->
-            <div id="summaryLoadingBox" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center">
-                <div class="w-8 h-8 border-4 border-slate-700 border-t-rose-500 rounded-full animate-spin mx-auto mb-3"></div>
-                <p class="text-sm font-bold text-white">Sto preparando il riepilogo della lezione...</p>
-                <p class="text-xs text-slate-400 mt-1">Analisi errori, regole di costruzione e vocaboli B1→C1.</p>
+            <div id="summaryLoadingBox" class="hidden bg-[#131823] border border-white/[0.08] rounded-2xl p-6 text-center">
+                <div class="w-8 h-8 border-4 border-white/10 border-t-[#d4a359] rounded-full animate-spin mx-auto mb-3"></div>
+                <p class="font-editorial text-base font-semibold text-white">Preparazione del riepilogo didattico...</p>
+                <p class="text-xs text-slate-400 mt-1">Estrazione dei punti cardine grammaticali, lessicali e nuovi vocaboli UK.</p>
             </div>
 
-            <!-- Ultimo Riepilogo -->
-            <div id="lastSummaryCard" class="hidden bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-700 rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-600/20 text-rose-300 border border-rose-500/30">Ultimo Riepilogo</span>
-                    <span id="sumAccuracyBadge" class="text-sm font-extrabold text-emerald-400">0%</span>
+            <!-- Ultimo Riepilogo di Sessione (Grammatica, Lessico, Vocaboli Nuovi) -->
+            <div id="lastSummaryCard" class="hidden bg-gradient-to-b from-[#161d2c] to-[#111622] border border-[#d4a359]/25 rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
+                <div class="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-semibold uppercase tracking-widest text-[#d4a359]">Riepilogo Sessione</p>
+                        <h2 id="sumMetaLine" class="font-editorial text-lg font-semibold text-white mt-0.5 truncate">Ultimo Riepilogo</h2>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="block text-[10px] uppercase tracking-wider text-slate-400">Accuratezza</span>
+                        <span id="sumAccuracyBadge" class="font-mono-code text-xl font-semibold text-emerald-400">0%</span>
+                    </div>
                 </div>
-                <p id="sumFeedbackText" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
-                <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800">
-                    <p class="text-[11px] font-bold text-slate-400 uppercase mb-1.5">Regole di Costruzione Frase</p>
-                    <ul id="sumRulesList" class="text-xs text-slate-300 space-y-1"></ul>
+
+                <p id="sumFeedbackText" class="text-sm text-slate-200 leading-relaxed"></p>
+
+                <!-- Punti cardine grammaticali -->
+                <div id="sumGrammarBox" class="hidden space-y-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-rose-300">Punti Cardine Grammaticali</h3>
+                    <div id="sumGrammarList" class="space-y-2"></div>
                 </div>
-                <p id="sumNextTipText" class="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/50 rounded-xl p-2.5"></p>
+
+                <!-- Punti cardine lessicali -->
+                <div id="sumLexicalBox" class="hidden space-y-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5be7a]">Punti Cardine Lessicali</h3>
+                    <div id="sumLexicalList" class="space-y-2"></div>
+                </div>
+
+                <!-- Vocaboli nuovi imparati -->
+                <div id="sumVocabBox" class="hidden space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Vocaboli Nuovi Imparati</h3>
+                        <span id="sumVocabCount" class="font-mono-code text-[11px] text-slate-400"></span>
+                    </div>
+                    <div id="sumVocabList" class="space-y-2"></div>
+                </div>
+
+                <!-- Regole di costruzione (retrocompatibilità) -->
+                <div id="sumRulesBox" class="bg-[#0b0e14]/70 rounded-xl p-3 border border-white/[0.07]">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Regole Chiave da Ricordare</p>
+                    <ul id="sumRulesList" class="text-xs text-slate-300 space-y-1.5 leading-relaxed"></ul>
+                </div>
+
+                <p id="sumNextTipText" class="text-xs text-[#f0d39a] bg-[#d4a359]/10 border border-[#d4a359]/25 rounded-xl p-3 leading-relaxed"></p>
             </div>
 
             <!-- Filtri Archivio Frasi -->
             <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-base font-bold text-white">📚 Archivio Frasi & Correzioni</h2>
+                <div class="flex items-baseline justify-between">
+                    <h2 class="font-editorial text-lg font-semibold text-white">Archivio Frasi &amp; Correzioni</h2>
                 </div>
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
-                    <button onclick="setArchiveFilter('all')" data-filter="all" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-rose-600 text-white">Tutti</button>
-                    <button onclick="setArchiveFilter('starred')" data-filter="starred" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">⭐ Preferiti</button>
-                    <button onclick="setArchiveFilter('grammar')" data-filter="grammar" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">✏️ Grammatica</button>
-                    <button onclick="setArchiveFilter('spoken_written')" data-filter="spoken_written" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">🗣️ Parlato/Scritto</button>
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                    <button onclick="setArchiveFilter('all')" data-filter="all" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-[#c81e45] text-white transition">Tutti</button>
+                    <button onclick="setArchiveFilter('starred')" data-filter="starred" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-[#161c2a] border border-white/[0.08] text-slate-300 transition">⭐ Preferiti</button>
+                    <button onclick="setArchiveFilter('grammar')" data-filter="grammar" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-[#161c2a] border border-white/[0.08] text-slate-300 transition">✏️ Grammatica</button>
+                    <button onclick="setArchiveFilter('spoken_written')" data-filter="spoken_written" class="filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-[#161c2a] border border-white/[0.08] text-slate-300 transition">🗣️ Parlato/Scritto</button>
                 </div>
                 <div id="archiveList" class="space-y-3"></div>
             </div>
@@ -308,81 +382,81 @@
         <!-- ========================================================= -->
         <!-- SCHEDA 3: PROGRESSI B1→C1 & BACKUP                        -->
         <!-- ========================================================= -->
-        <section id="tab-progressi" class="hidden flex-1 min-h-0 overflow-y-auto custom-scroll p-3 sm:p-4 space-y-4 select-text">
+        <section id="tab-progressi" class="hidden flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 sm:p-5 space-y-5 select-text">
             <!-- Roadmap CEFR -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-sm font-bold text-white">🎯 Percorso QCER (B1 → C1)</h2>
-                    <span id="progXpBadge" class="text-xs font-bold text-emerald-400">0 XP</span>
+            <div class="bg-[#131823] border border-white/[0.08] rounded-2xl p-4 space-y-3">
+                <div class="flex items-baseline justify-between">
+                    <h2 class="font-editorial text-base font-semibold text-white">Percorso QCER · B1 → C1</h2>
+                    <span id="progXpBadge" class="font-mono-code text-xs font-semibold text-[#e5be7a]">0 XP</span>
                 </div>
                 <div id="cefrRoadmap" class="grid grid-cols-5 gap-1.5"></div>
             </div>
 
             <!-- KPI -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-                    <span class="text-[10px] uppercase font-bold text-slate-400">Lezioni</span>
-                    <p id="kpiLessons" class="text-xl font-extrabold text-white mt-0.5">0</p>
+                <div class="bg-[#131823] border border-white/[0.08] rounded-2xl p-3.5">
+                    <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Lezioni</span>
+                    <p id="kpiLessons" class="font-mono-code text-2xl font-semibold text-white mt-1">0</p>
                 </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-                    <span class="text-[10px] uppercase font-bold text-slate-400">Frasi Analizzate</span>
-                    <p id="kpiPhrases" class="text-xl font-extrabold text-white mt-0.5">0</p>
+                <div class="bg-[#131823] border border-white/[0.08] rounded-2xl p-3.5">
+                    <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Frasi Analizzate</span>
+                    <p id="kpiPhrases" class="font-mono-code text-2xl font-semibold text-white mt-1">0</p>
                 </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-                    <span class="text-[10px] uppercase font-bold text-slate-400">Accuratezza</span>
-                    <p id="kpiAccuracy" class="text-xl font-extrabold text-emerald-400 mt-0.5">—</p>
+                <div class="bg-[#131823] border border-white/[0.08] rounded-2xl p-3.5">
+                    <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Accuratezza</span>
+                    <p id="kpiAccuracy" class="font-mono-code text-2xl font-semibold text-emerald-400 mt-1">—</p>
                 </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-                    <span class="text-[10px] uppercase font-bold text-slate-400">Vocaboli UK</span>
-                    <p id="kpiVocab" class="text-xl font-extrabold text-rose-400 mt-0.5">0</p>
+                <div class="bg-[#131823] border border-white/[0.08] rounded-2xl p-3.5">
+                    <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Vocaboli UK</span>
+                    <p id="kpiVocab" class="font-mono-code text-2xl font-semibold text-[#e5be7a] mt-1">0</p>
                 </div>
             </div>
 
             <!-- Grafico SVG Accuratezza -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-                <h3 class="text-sm font-bold text-white mb-2">📈 Andamento Accuratezza</h3>
+            <div class="bg-[#131823] border border-white/[0.08] rounded-2xl p-4">
+                <h3 class="font-editorial text-base font-semibold text-white mb-2">Andamento Accuratezza</h3>
                 <div id="svgChartContainer" class="w-full overflow-x-auto"></div>
             </div>
 
             <!-- Vocabolario UK -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-white">📖 Vocabolario Britannico</h3>
-                    <span id="vocabCountBadge" class="text-xs text-slate-400">0 voci</span>
+            <div class="bg-[#131823] border border-white/[0.08] rounded-2xl p-4 space-y-3">
+                <div class="flex items-baseline justify-between">
+                    <h3 class="font-editorial text-base font-semibold text-white">Vocabolario Britannico</h3>
+                    <span id="vocabCountBadge" class="font-mono-code text-xs text-slate-400">0 voci</span>
                 </div>
                 <div id="vocabList" class="space-y-2"></div>
             </div>
 
             <!-- Storico Lezioni -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
-                <h3 class="text-sm font-bold text-white">🗓️ Storico Lezioni</h3>
+            <div class="bg-[#131823] border border-white/[0.08] rounded-2xl p-4 space-y-2.5">
+                <h3 class="font-editorial text-base font-semibold text-white">Storico Lezioni</h3>
                 <div id="lessonHistoryList" class="space-y-2"></div>
             </div>
 
             <!-- Backup JSON -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center gap-2">
-                <button onclick="exportBackupJSON()" class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">⬇️ Esporta JSON</button>
-                <label class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white flex items-center justify-center cursor-pointer">
+            <div class="bg-[#131823] border border-white/[0.08] rounded-2xl p-4 flex flex-wrap items-center gap-2">
+                <button onclick="exportBackupJSON()" class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-[#1b2232] hover:bg-[#242e43] border border-white/[0.09] text-xs font-semibold text-white transition">⬇️ Esporta JSON</button>
+                <label class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-[#1b2232] hover:bg-[#242e43] border border-white/[0.09] text-xs font-semibold text-white flex items-center justify-center cursor-pointer transition">
                     ⬆️ Importa JSON
                     <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
                 </label>
-                <button onclick="requestResetData()" class="min-h-[44px] px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-800 text-xs font-bold text-rose-300">🗑️ Azzera</button>
+                <button onclick="requestResetData()" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#2a0e19] hover:bg-[#3a1222] border border-[#c81e45]/40 text-xs font-semibold text-rose-200 transition">🗑️ Azzera</button>
             </div>
         </section>
     </main>
 
     <!-- ==================== NAVIGAZIONE INFERIORE (MOBILE-FIRST) ==================== -->
-    <nav class="shrink-0 bg-slate-900 border-t border-slate-800 px-2 py-1.5 z-20">
-        <div class="max-w-4xl mx-auto grid grid-cols-3 gap-1">
-            <button id="nav-lezione" onclick="switchTab('lezione')" class="min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-rose-400 bg-rose-500/10 font-bold transition">
+    <nav class="shrink-0 bg-[#0e131d]/95 backdrop-blur-md border-t border-white/[0.08] px-2 py-1.5 z-20">
+        <div class="max-w-5xl mx-auto grid grid-cols-3 gap-1">
+            <button id="nav-lezione" onclick="switchTab('lezione')" class="min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[#f4b3c2] bg-[#c81e45]/15 font-semibold transition">
                 <span class="text-base leading-none">🎙️</span>
                 <span class="text-[11px]">Lezione</span>
             </button>
-            <button id="nav-archivio" onclick="switchTab('archivio')" class="min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium transition">
+            <button id="nav-archivio" onclick="switchTab('archivio')" class="min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 font-medium transition">
                 <span class="text-base leading-none">📝</span>
-                <span class="text-[11px]">Archivio Ripasso</span>
+                <span class="text-[11px]">Riepilogo &amp; Archivio</span>
             </button>
-            <button id="nav-progressi" onclick="switchTab('progressi')" class="min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium transition">
+            <button id="nav-progressi" onclick="switchTab('progressi')" class="min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 font-medium transition">
                 <span class="text-base leading-none">📈</span>
                 <span class="text-[11px]">Progressi</span>
             </button>
@@ -390,41 +464,41 @@
     </nav>
 
     <!-- ==================== MODAL IMPOSTAZIONI (API KEY + VOCE UK) ==================== -->
-    <div id="settingsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto custom-scroll p-5 space-y-4 shadow-2xl">
+    <div id="settingsModal" class="fixed inset-0 bg-[#06080d]/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#131823] border border-white/[0.11] rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto custom-scroll p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">⚙️ Impostazioni BritTutor</h3>
-                <button onclick="closeSettingsModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+                <h3 class="font-editorial text-lg font-semibold text-white">Impostazioni BritTutor</h3>
+                <button onclick="closeSettingsModal()" class="w-9 h-9 rounded-full bg-[#1c2436] text-slate-300 flex items-center justify-center hover:text-white transition">✕</button>
             </div>
 
             <div class="space-y-3 text-xs">
                 <!-- Gemini API Key -->
                 <div>
-                    <label for="apiKeyInput" class="block font-bold text-slate-300 mb-1">Gemini / Vertex API Key (AIza... o AQ....)</label>
-                    <input type="password" id="apiKeyInput" placeholder="Incolla qui la tua API Key (AIza... o AQ....)" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none focus:border-rose-500">
-                    <p class="text-[11px] text-slate-400 mt-1">Salvata solo in locale sul tuo telefono (`localStorage`).</p>
+                    <label for="apiKeyInput" class="block font-semibold text-slate-300 mb-1">Gemini / Vertex API Key (AIza... o AQ....)</label>
+                    <input type="password" id="apiKeyInput" placeholder="Incolla qui la tua API Key (AIza... o AQ....)" class="w-full h-11 rounded-xl bg-[#0b0e14] border border-white/[0.11] px-3 text-sm text-white focus:outline-none focus:border-[#d4a359]/60">
+                    <p class="text-[11px] text-slate-400 mt-1">Salvata solo in locale sul tuo dispositivo (`localStorage`).</p>
                 </div>
 
                 <!-- Voce en-GB (Automatica e armonizzata) -->
                 <div class="space-y-2">
                     <div>
-                        <label for="ttsEngineSelect" class="block font-bold text-slate-300 mb-1">Motore Voce Tutor</label>
-                        <select id="ttsEngineSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
-                            <option value="ai" selected>✨ Voce AI Studio (Automatica • RP Britannico)</option>
+                        <label for="ttsEngineSelect" class="block font-semibold text-slate-300 mb-1">Motore Voce Tutor</label>
+                        <select id="ttsEngineSelect" class="w-full h-11 rounded-xl bg-[#0b0e14] border border-white/[0.11] px-3 text-sm text-white focus:outline-none">
+                            <option value="ai" selected>✨ Voce AI Studio (Calda • London RP)</option>
                             <option value="browser">🌐 Voce Browser (Solo Offline / dispositivo)</option>
                         </select>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
-                        <p class="text-[11px] font-bold text-slate-200">🎭 Voci britanniche armonizzate automaticamente</p>
-                        <p id="autoVoicePairSummary" class="text-[11px] text-slate-400">Eloise &amp; Arthur usano in automatico una coppia armoniosa di voci attoriali inglesi (London RP).</p>
+                    <div class="p-3 rounded-xl bg-[#0b0e14]/80 border border-white/[0.08] space-y-1">
+                        <p class="text-[11px] font-semibold text-[#e5be7a]">🎭 Voci studio britanniche calibrate automaticamente</p>
+                        <p id="autoVoicePairSummary" class="text-[11px] text-slate-400">Eloise &amp; Arthur usano voci attoriali UK calde e naturali (London RP) con timbre morbido.</p>
                         <p id="ttsStatusBadge" class="text-[11px] text-emerald-400 mt-1">Voci britanniche native pronte al primo ascolto.</p>
                     </div>
                 </div>
 
                 <!-- Velocità -->
                 <div>
-                    <label for="rateSelect" class="block font-bold text-slate-300 mb-1">Velocità Voce Tutor</label>
-                    <select id="rateSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
+                    <label for="rateSelect" class="block font-semibold text-slate-300 mb-1">Velocità Voce Tutor</label>
+                    <select id="rateSelect" class="w-full h-11 rounded-xl bg-[#0b0e14] border border-white/[0.11] px-3 text-sm text-white focus:outline-none">
                         <option value="0.75">0.75x — Lenta (Studio)</option>
                         <option value="1.0" selected>1.0x — Naturale</option>
                         <option value="1.15">1.15x — Fluida</option>
@@ -433,8 +507,8 @@
 
                 <!-- Modello AI (Velocità / Qualità) -->
                 <div>
-                    <label for="modelSelect" class="block font-bold text-slate-300 mb-1">Modello AI (Velocità risposta)</label>
-                    <select id="modelSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
+                    <label for="modelSelect" class="block font-semibold text-slate-300 mb-1">Modello AI (Velocità risposta)</label>
+                    <select id="modelSelect" class="w-full h-11 rounded-xl bg-[#0b0e14] border border-white/[0.11] px-3 text-sm text-white focus:outline-none">
                         <option value="gemini-3.5-flash-lite" selected>🚀 gemini-3.5-flash-lite (Predefinito • Ultra-rapido)</option>
                         <option value="gemini-helium">⚡ gemini-helium (Veloce)</option>
                         <option value="gemini-4-hydrogen">⚖️ gemini-4-hydrogen (Approfondito)</option>
@@ -443,115 +517,118 @@
                 </div>
 
                 <!-- Microfono & Trascrizione -->
-                <div class="pt-2 border-t border-slate-800 space-y-2.5">
+                <div class="pt-2 border-t border-white/[0.08] space-y-2.5">
                     <div>
-                        <label for="micEngineSelect" class="block font-bold text-slate-300 mb-1">Motore Microfono (Qualità trascrizione)</label>
-                        <select id="micEngineSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
+                        <label for="micEngineSelect" class="block font-semibold text-slate-300 mb-1">Motore Microfono (Qualità trascrizione)</label>
+                        <select id="micEngineSelect" class="w-full h-11 rounded-xl bg-[#0b0e14] border border-white/[0.11] px-3 text-sm text-white focus:outline-none">
                             <option value="ai" selected>✨ AI Audio — gemini-3.5-transcribe (Più precisa)</option>
                             <option value="browser">🌐 Browser — Web Speech API (Istantanea)</option>
                         </select>
                         <p class="text-[11px] text-slate-400 mt-1">AI Audio capisce meglio l'accento italiano e non taglia le frasi durante le pause.</p>
                     </div>
                     <div>
-                        <label for="micLangSelect" class="block font-bold text-slate-300 mb-1">Accento Microfono Browser</label>
-                        <select id="micLangSelect" class="w-full h-11 rounded-xl bg-slate-950 border border-slate-700 px-3 text-sm text-white focus:outline-none">
+                        <label for="micLangSelect" class="block font-semibold text-slate-300 mb-1">Accento Microfono Browser</label>
+                        <select id="micLangSelect" class="w-full h-11 rounded-xl bg-[#0b0e14] border border-white/[0.11] px-3 text-sm text-white focus:outline-none">
                             <option value="en-GB" selected>🇬🇧 Inglese Britannico (en-GB)</option>
                             <option value="en-US">🇺🇸 Inglese Internazionale (en-US, più tollerante)</option>
                         </select>
                     </div>
                     <label class="flex items-center gap-2.5 cursor-pointer select-none pt-0.5">
-                        <input type="checkbox" id="micAutoSendCheckbox" class="w-4 h-4 accent-rose-500 rounded">
+                        <input type="checkbox" id="micAutoSendCheckbox" class="w-4 h-4 accent-[#c81e45] rounded">
                         <span class="text-[11px] text-slate-300">Invia automaticamente dopo la trascrizione (disattivato = puoi controllare e modificare il testo)</span>
                     </label>
                 </div>
 
                 <!-- Installa come App (PWA Chrome / Safari) -->
-                <div id="pwaInstallSettingsBox" class="pt-2 border-t border-slate-800">
-                    <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <p class="text-[11px] font-bold text-slate-200">📲 App su Schermata Home</p>
-                            <p id="pwaInstallStatusText" class="text-[11px] text-slate-400">Installa BritTutor da Chrome come app a schermo intero.</p>
+                <div id="pwaInstallSettingsBox" class="pt-2 border-t border-white/[0.08]">
+                    <div class="p-3 rounded-xl bg-[#0b0e14]/80 border border-white/[0.08] space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-semibold text-slate-200">📲 App su Schermata Home</p>
+                                <p id="pwaInstallStatusText" class="text-[11px] text-slate-400">Installa BritTutor da Chrome come app a schermo intero.</p>
+                            </div>
+                            <button id="pwaInstallSettingsBtn" type="button" onclick="triggerPwaInstall()" class="shrink-0 px-3 py-2 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                                Installa
+                            </button>
                         </div>
-                        <button id="pwaInstallSettingsBtn" type="button" onclick="triggerPwaInstall()" class="shrink-0 px-3 py-2 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-                            Installa
-                        </button>
+                        <p id="pwaDiagBadge" class="text-[10px] text-slate-400"></p>
                     </div>
                 </div>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
-                <button onclick="testSelectedVoice()" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">🔊 Prova Voce</button>
-                <button onclick="saveSettings()" class="px-5 py-2.5 min-h-[44px] rounded-xl bg-rose-600 text-white text-xs font-bold">Salva</button>
+                <button onclick="testSelectedVoice()" class="px-4 py-2.5 min-h-[44px] rounded-xl bg-[#1c2436] hover:bg-[#253048] text-slate-200 text-xs font-semibold transition">🔊 Prova Voce</button>
+                <button onclick="saveSettings()" class="px-5 py-2.5 min-h-[44px] rounded-xl bg-[#c81e45] hover:brightness-110 text-white text-xs font-semibold transition">Salva</button>
             </div>
         </div>
     </div>
 
     <!-- ==================== MODAL COACH DI PRONUNCIA BRITISH ==================== -->
-    <div id="coachModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
-            <div class="bg-slate-800/80 px-4 py-3.5 flex items-center justify-between border-b border-slate-700">
+    <div id="coachModal" class="fixed inset-0 bg-[#06080d]/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#131823] border border-white/[0.11] rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div class="bg-[#182030] px-4 py-3.5 flex items-center justify-between border-b border-white/[0.08]">
                 <div>
-                    <h3 class="text-sm font-bold text-white">🎯 Coach di Pronuncia British</h3>
+                    <h3 class="font-editorial text-base font-semibold text-white">Coach di Pronuncia British</h3>
                     <p class="text-[11px] text-slate-400">Ascolta UK, ripeti e confronta parola per parola</p>
                 </div>
-                <button onclick="closeCoachModal()" class="w-9 h-9 rounded-full bg-slate-700 text-white flex items-center justify-center">✕</button>
+                <button onclick="closeCoachModal()" class="w-9 h-9 rounded-full bg-[#242f45] text-white flex items-center justify-center">✕</button>
             </div>
 
             <div class="p-4 space-y-4">
-                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2">
-                    <p id="coachTargetText" class="text-base font-bold text-white leading-snug"></p>
-                    <p id="coachIpaText" class="text-xs font-mono text-rose-400 hidden"></p>
+                <div class="bg-[#0b0e14] border border-white/[0.08] rounded-2xl p-3.5 space-y-2">
+                    <p id="coachTargetText" class="text-base font-semibold text-white leading-snug"></p>
+                    <p id="coachIpaText" class="font-mono-code text-xs text-[#e5be7a] hidden"></p>
                     <p id="coachTipText" class="text-xs text-slate-400 hidden"></p>
                     <div class="flex gap-2 pt-1">
-                        <button onclick="speakCoachTarget(1.0)" class="flex-1 min-h-[40px] rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔊 UK 1.0x</button>
-                        <button onclick="speakCoachTarget(0.75)" class="flex-1 min-h-[40px] rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">🐢 UK 0.75x</button>
+                        <button onclick="speakCoachTarget(1.0)" class="flex-1 min-h-[40px] rounded-xl bg-[#1a2233] border border-white/[0.09] text-xs font-semibold text-white">🔊 UK 1.0x</button>
+                        <button onclick="speakCoachTarget(0.75)" class="flex-1 min-h-[40px] rounded-xl bg-[#1a2233] border border-white/[0.09] text-xs font-semibold text-slate-300">🐢 UK 0.75x</button>
                     </div>
                 </div>
 
                 <div class="flex flex-col items-center py-1">
-                    <button id="coachMicBtn" onclick="toggleCoachMic()" class="relative w-16 h-16 rounded-full bg-rose-600 text-white text-2xl flex items-center justify-center shadow-lg active:scale-95 transition">🎤</button>
+                    <button id="coachMicBtn" onclick="toggleCoachMic()" class="relative w-16 h-16 rounded-full bg-[#c81e45] text-white text-2xl flex items-center justify-center shadow-lg active:scale-95 transition">🎤</button>
                     <p id="coachMicStatus" class="text-xs text-slate-400 mt-2">Tocca il microfono e ripeti la frase</p>
                 </div>
 
-                <div id="coachResultBox" class="hidden bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+                <div id="coachResultBox" class="hidden bg-[#0b0e14] border border-white/[0.08] rounded-2xl p-3.5 space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-slate-300">Risultato</span>
-                        <span id="coachScoreBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">0%</span>
+                        <span class="text-xs font-semibold text-slate-300">Risultato</span>
+                        <span id="coachScoreBadge" class="font-mono-code text-sm font-semibold text-emerald-400">0%</span>
                     </div>
                     <div id="coachDiffWords" class="flex flex-wrap gap-1.5 text-sm"></div>
                     <p id="coachHeardText" class="text-xs text-slate-400 italic"></p>
-                    <p id="coachPhoneticTip" class="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/50 rounded-xl p-2"></p>
+                    <p id="coachPhoneticTip" class="text-xs text-[#f0d39a] bg-[#d4a359]/10 border border-[#d4a359]/25 rounded-xl p-2.5"></p>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- ==================== MODAL CONFERMA & TOAST ==================== -->
-    <div id="confirmModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4">
-            <h3 id="confirmTitle" class="text-base font-bold text-white">Conferma</h3>
-            <p id="confirmText" class="text-xs text-slate-300"></p>
+    <div id="confirmModal" class="fixed inset-0 bg-[#06080d]/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#131823] border border-white/[0.11] rounded-2xl max-w-sm w-full p-5 space-y-4">
+            <h3 id="confirmTitle" class="font-editorial text-base font-semibold text-white">Conferma</h3>
+            <p id="confirmText" class="text-xs text-slate-300 leading-relaxed"></p>
             <div class="flex justify-end gap-2">
-                <button onclick="closeConfirmModal()" class="px-4 py-2 min-h-[40px] rounded-xl bg-slate-800 text-xs font-bold text-slate-300">Annulla</button>
-                <button id="confirmOkBtn" class="px-4 py-2 min-h-[40px] rounded-xl bg-rose-600 text-xs font-bold text-white">Conferma</button>
+                <button onclick="closeConfirmModal()" class="px-4 py-2 min-h-[40px] rounded-xl bg-[#1c2436] text-xs font-semibold text-slate-300">Annulla</button>
+                <button id="confirmOkBtn" class="px-4 py-2 min-h-[40px] rounded-xl bg-[#c81e45] text-xs font-semibold text-white">Conferma</button>
             </div>
         </div>
     </div>
 
     <!-- ==================== MODAL GUIDA INSTALLAZIONE APP ==================== -->
-    <div id="pwaInstallModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl">
+    <div id="pwaInstallModal" class="fixed inset-0 bg-[#06080d]/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#131823] border border-white/[0.11] rounded-2xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">📲 Installa BritTutor AI</h3>
-                <button type="button" onclick="closePwaInstallModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+                <h3 class="font-editorial text-base font-semibold text-white">📲 Installa BritTutor AI</h3>
+                <button type="button" onclick="closePwaInstallModal()" class="w-8 h-8 rounded-full bg-[#1c2436] text-slate-300 flex items-center justify-center">✕</button>
             </div>
             <div id="pwaInstallGuideBody" class="text-xs text-slate-300 space-y-2 leading-relaxed"></div>
-            <button type="button" onclick="closePwaInstallModal()" class="w-full py-2.5 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Ho capito</button>
+            <button type="button" onclick="closePwaInstallModal()" class="w-full py-2.5 min-h-[42px] rounded-xl bg-[#c81e45] hover:brightness-110 text-white text-xs font-semibold">Ho capito</button>
         </div>
     </div>
 
     <!-- Indicatore Offline PWA -->
-    <div id="offlineBanner" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-40 items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white shadow-xl">
+    <div id="offlineBanner" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-40 items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xl">
         <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
         <span>Modalità Offline — Archivio e chat salvati restano disponibili.</span>
     </div>
@@ -579,29 +656,29 @@
         const TUTORS = {
             eloise: {
                 name: "Eloise",
-                label: "Eloise • UK Tutor",
-                ttsVoice: "Zephyr",
+                label: "Eloise · UK Tutor",
+                ttsVoice: "Kore",
                 ttsVoiceOptions: [
-                    { value: "Zephyr", label: "Zephyr" },
-                    { value: "Kore", label: "Kore" }
+                    { value: "Kore", label: "Kore" },
+                    { value: "Zephyr", label: "Zephyr" }
                 ],
-                ttsStyle: "Acclaimed British stage and film actress from London recording intimate, harmonious studio dialogue. Warm, velvety, luminous mezzo-soprano voice with impeccable classic Received Pronunciation (BBC Radio 4 / West End / Oxford) British accent, crisp non-rhotic consonants, precise un-flapped 't' articulation, rounded long British vowels, calm poised pace, graceful melodic intonation, subtle smile, and natural breath—never shrill, never flat, never robotic, never American.",
+                ttsStyle: "Warm, velvety, natural British stage and radio actress in her mid-30s from London speaking into a close studio condenser microphone in a quiet wooden study. Mellow low-mezzo timbre with organic chest resonance, soft gentle breath, authentic BBC Radio 4 Received Pronunciation accent, rounded British vowels, calm unhurried cadence, and genuine human warmth—strictly NO metallic sheen, NO tinny sharpness, NO sibilance, NO high brightness, never synthetic, never American.",
                 prefs: ["google uk english female", "en-gb-x-gba", "en-gb-x-gbc", "en-gb-x-gbg", "en-gb-x-fis", "female", "sonia", "libby", "kate", "serena", "hazel", "martha", "emma", "amy", "charlotte", "gba", "gbc", "gbg"],
-                greeting: "Hello! Lovely to meet you. I'm Eloise, your British English tutor. Shall we start practising at B1 level and work our way up to C1? What's on your mind today?",
-                greetingIt: "Ciao! Piacere di conoscerti. Sono Eloise, la tua tutor di inglese britannico. Iniziamo dal livello B1 per arrivare fino al C1? Di cosa vuoi parlare oggi?"
+                greeting: "Hello! Lovely to meet you. I'm Eloise, your British English tutor. We can chat about cinema, current affairs, literature, politics, or everyday life as we build your English from B1 to C1. Tap a topic above or tell me what's on your mind today!",
+                greetingIt: "Ciao! Piacere di conoscerti. Sono Eloise, la tua tutor di inglese britannico. Possiamo parlare di cinema, attualità, letteratura, politica o vita quotidiana per portarti dal B1 al C1. Scegli uno spunto qui sopra o dimmi di cosa ti va di parlare oggi!"
             },
             arthur: {
                 name: "Arthur",
-                label: "Arthur • UK Tutor",
+                label: "Arthur · UK Tutor",
                 ttsVoice: "Fenrir",
                 ttsVoiceOptions: [
                     { value: "Fenrir", label: "Fenrir" },
                     { value: "Charon", label: "Charon" }
                 ],
-                ttsStyle: "Charismatic British male stage and film actor in his early 40s from London having a relaxed, warm, genuinely human conversation. Smooth, rich, velvety baritone voice with unmistakable classic Received Pronunciation (BBC Radio 4 / West End / Oxford) British accent, crisp non-rhotic consonants, precise un-flapped 't' articulation, rounded British vowels, lively natural melodic variation, gentle warmth and humour, effortless conversational rhythm, and natural breath—never stiff, never monotone, never flat, never robotic, never American.",
+                ttsStyle: "Charismatic British male stage and film actor in his early 40s from London having a relaxed, warm, genuinely human conversation. Smooth, rich, velvety baritone voice with unmistakable classic Received Pronunciation (BBC Radio 4 / West End / Oxford) British accent, natural non-rhotic consonants, precise un-flapped 't' articulation, rounded British vowels, lively natural melodic variation, gentle warmth and humour, effortless conversational rhythm, and natural breath—never stiff, never monotone, never metallic, never robotic, never American.",
                 prefs: ["google uk english male", "en-gb-x-gbb", "en-gb-x-gbd", "en-gb-x-rjs", "male", "ryan", "daniel", "george", "arthur", "oliver", "alfie", "thomas", "brian", "edward", "gbb", "gbd", "rjs"],
-                greeting: "Good day! Pleasure to meet you. I'm Arthur, your British English tutor. Let's refine your grammar, sentence structure, and British pronunciation. What shall we discuss?",
-                greetingIt: "Buongiorno! Piacere di conoscerti. Sono Arthur, il tuo tutor di inglese britannico. Perfezioniamo grammatica, costruzione della frase e pronuncia UK. Di cosa parliamo?"
+                greeting: "Good day! Pleasure to meet you. I'm Arthur, your British English tutor. Whether you fancy discussing cinema, world news, literature, or British politics, let's sharpen your grammar and vocabulary together. What shall we explore?",
+                greetingIt: "Buongiorno! Piacere di conoscerti. Sono Arthur, il tuo tutor di inglese britannico. Che tu voglia parlare di cinema, attualità, letteratura o politica, perfezioniamo insieme grammatica e lessico. Da quale argomento partiamo?"
             }
         };
 
@@ -649,8 +726,10 @@
         let confirmCb = null;
         let tutorAudioEl = null;
         let ttsRequestId = 0;
-        let lastTtsStatus = "Catalogo voci britanniche native pronto al primo ascolto.";
+        let lastTtsStatus = "Voci studio britanniche pronte al primo ascolto.";
         let ukVoicesFetchPromise = null;
+        let eloiseVoiceDesignPromise = null;
+        const ELOISE_VOICE_DESIGN_VERSION = 1;
         let arthurVoiceDesignPromise = null;
         const ARTHUR_VOICE_DESIGN_VERSION = 1;
         const ttsAudioCache = new Map();
@@ -698,6 +777,8 @@
                         ukAiVoices: Array.isArray(d.ukAiVoices) ? d.ukAiVoices : [],
                         ukAiVoicesFetched: !!d.ukAiVoicesFetched,
                         eloiseActressMigrated: !!d.eloiseActressMigrated,
+                        eloiseDesignedVoiceId: typeof d.eloiseDesignedVoiceId === "string" ? d.eloiseDesignedVoiceId : "",
+                        eloiseDesignedVoiceVersion: typeof d.eloiseDesignedVoiceVersion === "number" ? d.eloiseDesignedVoiceVersion : 0,
                         arthurDesignedVoiceId: typeof d.arthurDesignedVoiceId === "string" ? d.arthurDesignedVoiceId : "",
                         arthurDesignedVoiceVersion: typeof d.arthurDesignedVoiceVersion === "number" ? d.arthurDesignedVoiceVersion : 0,
                         voiceRate: typeof d.voiceRate === "string" ? d.voiceRate : "1.0",
@@ -715,7 +796,7 @@
                     };
                 }
             } catch (e) {}
-            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", aiVoiceEloise: "", aiVoiceArthur: "", ukAiVoices: [], ukAiVoicesFetched: false, eloiseActressMigrated: true, arthurDesignedVoiceId: "", arthurDesignedVoiceVersion: 0, voiceRate: "1.0", aiModel: GEMINI_MODEL, aiModelMigratedFlashLite: true, ttsEngine: "ai", micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null, savedSession: null };
+            return { xp: 0, level: "B1", tutor: "eloise", voiceName: "", voiceNameEloise: "", voiceNameArthur: "", aiVoiceEloise: "", aiVoiceArthur: "", ukAiVoices: [], ukAiVoicesFetched: false, eloiseActressMigrated: true, eloiseDesignedVoiceId: "", eloiseDesignedVoiceVersion: 0, arthurDesignedVoiceId: "", arthurDesignedVoiceVersion: 0, voiceRate: "1.0", aiModel: GEMINI_MODEL, aiModelMigratedFlashLite: true, ttsEngine: "ai", micEngine: "ai", micLang: "en-GB", micAutoSend: false, lessons: [], phrases: [], vocab: [], lastSummary: null, savedSession: null };
         }
 
         function saveStore(data) {
@@ -780,6 +861,9 @@
             if (bootKey && (!store.ukAiVoicesFetched || store.ukAiVoices.length === 0)) {
                 fetchBritishAiVoices(bootKey, false);
             }
+            if (bootKey && state.tutor === "eloise" && (!store.eloiseDesignedVoiceId || store.eloiseDesignedVoiceVersion !== ELOISE_VOICE_DESIGN_VERSION)) {
+                ensureEloiseActressVoice(bootKey);
+            }
             if (bootKey && state.tutor === "arthur" && (!store.arthurDesignedVoiceId || store.arthurDesignedVoiceVersion !== ARTHUR_VOICE_DESIGN_VERSION)) {
                 ensureArthurActorVoice(bootKey);
             }
@@ -800,10 +884,10 @@
                 const nav = document.getElementById(`nav-${k}`);
                 if (k === tab) {
                     sec.classList.remove("hidden");
-                    nav.className = "min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-rose-400 bg-rose-500/10 font-bold transition";
+                    nav.className = "min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[#f4b3c2] bg-[#c81e45]/15 font-semibold transition";
                 } else {
                     sec.classList.add("hidden");
-                    nav.className = "min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium transition";
+                    nav.className = "min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 font-medium transition";
                 }
             });
             if (tab === "archivio") renderArchiveTab();
@@ -823,13 +907,13 @@
             const bE = document.getElementById("btnEloise");
             const bA = document.getElementById("btnArthur");
             if (id === "eloise") {
-                bE.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-rose-600 text-white min-h-[34px]";
-                bA.className = "px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition min-h-[34px]";
+                bE.className = "px-2.5 sm:px-3 py-1.5 rounded-[10px] text-xs font-semibold transition-all duration-200 bg-[#c81e45] text-white min-h-[34px]";
+                bA.className = "px-2.5 sm:px-3 py-1.5 rounded-[10px] text-xs font-medium text-slate-400 hover:text-white transition-all duration-200 min-h-[34px]";
                 document.getElementById("svgEloise").classList.remove("hidden");
                 document.getElementById("svgArthur").classList.add("hidden");
             } else {
-                bA.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-rose-600 text-white min-h-[34px]";
-                bE.className = "px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition min-h-[34px]";
+                bA.className = "px-2.5 sm:px-3 py-1.5 rounded-[10px] text-xs font-semibold transition-all duration-200 bg-[#c81e45] text-white min-h-[34px]";
+                bE.className = "px-2.5 sm:px-3 py-1.5 rounded-[10px] text-xs font-medium text-slate-400 hover:text-white transition-all duration-200 min-h-[34px]";
                 document.getElementById("svgArthur").classList.remove("hidden");
                 document.getElementById("svgEloise").classList.add("hidden");
             }
@@ -848,11 +932,11 @@
                 saveActiveSession();
             }
 
-            if (id === "arthur") {
-                const k = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
-                if (k && (!store.arthurDesignedVoiceId || store.arthurDesignedVoiceVersion !== ARTHUR_VOICE_DESIGN_VERSION)) {
-                    ensureArthurActorVoice(k);
-                }
+            const k = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+            if (id === "eloise" && k && (!store.eloiseDesignedVoiceId || store.eloiseDesignedVoiceVersion !== ELOISE_VOICE_DESIGN_VERSION)) {
+                ensureEloiseActressVoice(k);
+            } else if (id === "arthur" && k && (!store.arthurDesignedVoiceId || store.arthurDesignedVoiceVersion !== ARTHUR_VOICE_DESIGN_VERSION)) {
+                ensureArthurActorVoice(k);
             }
 
             if (!state.isListening && !state.isThinking && !state.isSpeaking) {
@@ -956,14 +1040,15 @@
                 if (pitch === "low") score += 8;
                 if (/deep|baritone|resonant|rich|velvet|authoritative|warm|mature|gentleman/.test(blob)) score += 5;
             } else {
-                if (pitch === "medium") score += 4;
-                else if (pitch === "low") score += 2;
-                else if (pitch === "high") score -= 3;
-                if (/velvet|silky|luminous|warm|rich|poised|refined|sophisticated|elegant|cultured|classic|articulate|crisp|expressive|graceful|charming|engaging|mature|theatrical|gentle|intimate/.test(blob)) score += 6;
+                if (pitch === "low") score += 6;
+                else if (pitch === "medium") score += 5;
+                else if (pitch === "high") score -= 6;
+                if (/velvet|silky|warm|mellow|soft|smooth|rich|gentle|intimate|natural|calm|soothing|mature|refined|elegant|cultured|graceful|charming|theatrical/.test(blob)) score += 8;
+                if (/\b(bright|crisp|sharp|high|metallic|tinny|sibilant|energetic|upbeat|perky|assistant|chipper)\b/.test(blob)) score -= 6;
             }
             if (/audiobook|narration|narrator|drama|theatre|theater|stage|film|story|actor|actress|acting|dialogue|conversational/.test(blob)) score += 6;
             if (/news|advisor|educat|tutor|host/.test(blob)) score += 2;
-            if (/\b(ivr|customer service|support|sales|robotic|flat|monotone)\b/.test(blob)) score -= 4;
+            if (/\b(ivr|customer service|support|sales|robotic|flat|monotone)\b/.test(blob)) score -= 5;
             return score;
         }
 
@@ -1081,6 +1166,61 @@
             return ukVoicesFetchPromise;
         }
 
+        async function ensureEloiseActressVoice(apiKey) {
+            const cleanKey = (apiKey || "").trim();
+            if (!cleanKey) return "";
+            const store = loadStore();
+            if (store.eloiseDesignedVoiceId && store.eloiseDesignedVoiceVersion === ELOISE_VOICE_DESIGN_VERSION) {
+                return store.eloiseDesignedVoiceId;
+            }
+            if (eloiseVoiceDesignPromise) return eloiseVoiceDesignPromise;
+
+            eloiseVoiceDesignPromise = (async () => {
+                try {
+                    const url = "https://generativelanguage.googleapis.com/v1beta/voices";
+                    const payload = {
+                        store: true,
+                        voice: {
+                            model: GEMINI_TTS_PRO_MODEL,
+                            type: "prompted",
+                            display_name: "Eloise Warm British Actress",
+                            prompted: {
+                                input: "A warm, organic, genuinely human British female stage and radio actress in her mid-30s from London speaking into a close studio condenser microphone in an intimate wooden study. Velvety, mellow low-mezzo voice with soft natural chest resonance, gentle breath, authentic BBC Radio 4 Received Pronunciation British accent, rounded British vowels, and calm flowing conversational rhythm. Rich, soothing, and completely natural—strictly NO metallic sheen, NO tinny sharpness, NO harsh sibilance, NO high-pitched brightness, never robotic, never synthetic, never American."
+                            }
+                        }
+                    };
+                    const res = await fetchWithTimeout(url, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "x-goog-api-key": cleanKey
+                        },
+                        body: JSON.stringify(payload)
+                    }, 18000);
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`);
+                    }
+                    const json = await res.json();
+                    const rawId = json.id || (typeof json.name === "string" ? json.name.split("/").pop() : "");
+                    if (!rawId) throw new Error("Voice ID vuoto");
+                    const updated = loadStore();
+                    updated.eloiseDesignedVoiceId = String(rawId);
+                    updated.eloiseDesignedVoiceVersion = ELOISE_VOICE_DESIGN_VERSION;
+                    saveStore(updated);
+                    populateVoices();
+                    updateTtsStatusUI("✅ Voce attrice UK calda e naturale creata per Eloise.", false);
+                    return String(rawId);
+                } catch (e) {
+                    console.warn("Voice Design Eloise non disponibile:", e?.message || e);
+                    return "";
+                } finally {
+                    eloiseVoiceDesignPromise = null;
+                }
+            })();
+
+            return eloiseVoiceDesignPromise;
+        }
+
         async function ensureArthurActorVoice(apiKey) {
             const cleanKey = (apiKey || "").trim();
             if (!cleanKey) return "";
@@ -1100,7 +1240,7 @@
                             type: "prompted",
                             display_name: "Arthur British Stage Actor",
                             prompted: {
-                                input: "A charismatic, warm, seasoned British male stage and film actor in his early 40s from London. Smooth, rich, velvety baritone voice with an unmistakable classic Received Pronunciation (BBC Radio 4 / West End / Oxford) British accent. Relaxed, genuinely human, conversational warmth with subtle emotion, natural breath, crisp non-rhotic consonants, precise un-flapped T articulation, rounded British vowels, and lively natural melodic variation—like an acclaimed British actor speaking naturally to a close friend. Never robotic, never flat, never monotone, never harsh, never American."
+                                input: "A charismatic, warm, seasoned British male stage and film actor in his early 40s from London. Smooth, rich, velvety baritone voice with an unmistakable classic Received Pronunciation (BBC Radio 4 / West End / Oxford) British accent. Relaxed, genuinely human, conversational warmth with subtle emotion, natural breath, non-rhotic consonants, precise un-flapped T articulation, rounded British vowels, and lively natural melodic variation—like an acclaimed British actor speaking naturally to a close friend. Never robotic, never metallic, never flat, never monotone, never harsh, never American."
                             }
                         }
                     };
@@ -1145,10 +1285,13 @@
             const summary = document.getElementById("autoVoicePairSummary");
             if (!summary) return;
             const pair = pickHarmoniousVoicePair(store);
+            const eloiseLabel = (store.eloiseDesignedVoiceId && store.eloiseDesignedVoiceVersion === ELOISE_VOICE_DESIGN_VERSION)
+                ? "Attrice UK Studio Calda"
+                : pair.eloise.label;
             const arthurLabel = (store.arthurDesignedVoiceId && store.arthurDesignedVoiceVersion === ARTHUR_VOICE_DESIGN_VERSION)
                 ? "Attore UK Studio"
                 : pair.arthur.label;
-            summary.textContent = `Coppia UK attiva automaticamente: Eloise (${pair.eloise.label}) & Arthur (${arthurLabel}) — pronuncia London RP.`;
+            summary.textContent = `Coppia UK attiva automaticamente: Eloise (${eloiseLabel}) & Arthur (${arthurLabel}) — timbro caldo, London RP.`;
         }
 
         function extractAudioFromInteraction(data) {
@@ -1247,19 +1390,26 @@
                 store = loadStore();
             }
 
-            let designedArthurVoice = "";
-            if (!overrideVoice && tutorId === "arthur") {
-                designedArthurVoice = await ensureArthurActorVoice(apiKey);
+            let designedVoice = "";
+            let designedLabel = "";
+            if (!overrideVoice) {
+                if (tutorId === "arthur") {
+                    designedVoice = await ensureArthurActorVoice(apiKey);
+                    designedLabel = "Arthur Attore UK";
+                } else {
+                    designedVoice = await ensureEloiseActressVoice(apiKey);
+                    designedLabel = "Eloise Attrice UK Calda";
+                }
                 if (reqId !== ttsRequestId) return;
                 store = loadStore();
             }
 
             const prebuiltVoice = overrideVoice || getSelectedAiVoiceForTutor(tutorId, store);
-            const primaryVoice = designedArthurVoice || prebuiltVoice;
+            const primaryVoice = designedVoice || prebuiltVoice;
             const cacheKey = `${tutorId}|${primaryVoice}|${text}`;
             let audioObj = ttsAudioCache.get(cacheKey);
             let usedModel = audioObj ? (audioObj.model || GEMINI_TTS_PRO_MODEL) : GEMINI_TTS_PRO_MODEL;
-            let usedVoiceLabel = designedArthurVoice ? "Arthur Attore UK" : primaryVoice;
+            let usedVoiceLabel = designedVoice ? designedLabel : primaryVoice;
 
             if (!audioObj) {
                 const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
@@ -1290,8 +1440,8 @@
                 });
 
                 const attempts = [];
-                if (designedArthurVoice) {
-                    attempts.push({ payload: buildSinglePayload(GEMINI_TTS_PRO_MODEL, designedArthurVoice), label: "Arthur Attore UK", isDesigned: true });
+                if (designedVoice) {
+                    attempts.push({ payload: buildSinglePayload(GEMINI_TTS_PRO_MODEL, designedVoice), label: designedLabel, isDesigned: true, designedTutor: tutorId });
                 }
                 attempts.push({ payload: buildSinglePayload(GEMINI_TTS_PRO_MODEL, prebuiltVoice), label: prebuiltVoice, isDesigned: false });
                 attempts.push({ payload: buildSinglePayload(GEMINI_TTS_MODEL, prebuiltVoice), label: prebuiltVoice, isDesigned: false });
@@ -1299,7 +1449,7 @@
                 let data = null;
                 let lastErr = null;
                 for (const attempt of attempts) {
-                    const { payload, label, isDesigned } = attempt;
+                    const { payload, label, isDesigned, designedTutor } = attempt;
                     try {
                         data = await fetchWithBackoff(url, payload, apiKey, 0, payload.model === GEMINI_TTS_PRO_MODEL ? 14000 : 15000);
                         if (reqId !== ttsRequestId) return;
@@ -1317,8 +1467,13 @@
                         lastErr = err;
                         if (isDesigned && (err?.status === 400 || err?.status === 404)) {
                             const fixStore = loadStore();
-                            fixStore.arthurDesignedVoiceId = "";
-                            fixStore.arthurDesignedVoiceVersion = 0;
+                            if (designedTutor === "arthur") {
+                                fixStore.arthurDesignedVoiceId = "";
+                                fixStore.arthurDesignedVoiceVersion = 0;
+                            } else {
+                                fixStore.eloiseDesignedVoiceId = "";
+                                fixStore.eloiseDesignedVoiceVersion = 0;
+                            }
                             saveStore(fixStore);
                         }
                         if (reqId !== ttsRequestId) return;
@@ -1348,7 +1503,7 @@
                 state.isSpeaking = true;
                 setAvatarState("speaking");
                 startLipSync();
-                updateTtsStatusUI(`✅ Attiva: ${usedModel} • ${usedVoiceLabel} (en-GB)`, false);
+                updateTtsStatusUI(`✅ Attiva: ${usedModel} · ${usedVoiceLabel} (en-GB)`, false);
             };
             tutorAudioEl.onended = () => {
                 if (reqId !== ttsRequestId) return;
@@ -1957,10 +2112,118 @@
             showToast(`Livello QCER: ${state.level}`, "info");
         }
 
+        const TOPIC_CONFIGS = {
+            cinema: {
+                scenario: "Cinema & Serie TV (UK e Internazionale)",
+                label: "Cinema & Serie TV",
+                angle: "cinema, film d'autore britannici o internazionali, registi, serie TV, adattamenti o l'impatto dello streaming sul cinema in sala"
+            },
+            attualita: {
+                scenario: "Attualità & Notizie dal Mondo",
+                label: "Attualità & Notizie",
+                angle: "attualità contemporanea, tecnologia e intelligenza artificiale, lavoro moderno, clima, trasformazioni delle città europee e società moderna"
+            },
+            letteratura: {
+                scenario: "Letteratura, Libri & Autori",
+                label: "Letteratura & Libri",
+                angle: "letteratura britannica o mondiale, romanzi classici e contemporanei, adattamenti letterari, piacere della lettura o grandi autori da Austen e Orwell a Ishiguro"
+            },
+            politica: {
+                scenario: "Politica, Società & Cultura",
+                label: "Politica & Società",
+                angle: "politica europea o britannica, istituzioni, dibattito civico, libertà di stampa, democrazia, media e sfide sociali contemporanee (con tono equilibrato, colto e stimolante)"
+            },
+            cultura: {
+                scenario: "Dibattito e Opinioni (B2 First)",
+                label: "Cultura & Società UK",
+                angle: "cultura britannica, umorismo inglese, abitudini sociali a Londra, teatro del West End, musica UK o differenze culturali tra Italia e Regno Unito"
+            }
+        };
+
         function onScenarioChange() {
             state.scenario = document.getElementById("scenarioSelect").value;
             saveActiveSession();
             showToast(`Scenario: ${state.scenario}`, "info");
+        }
+
+        async function proposeInterestingTopic(topicKey = "sorpresa") {
+            unlockAudioForAndroid();
+            if (state.isThinking) return;
+            const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+            if (!apiKey) {
+                showToast("Inserisci prima la tua Gemini API Key in ⚙️ Impostazioni.", "error");
+                openSettingsModal();
+                return;
+            }
+
+            const keys = Object.keys(TOPIC_CONFIGS);
+            const resolvedKey = (topicKey === "sorpresa" || !TOPIC_CONFIGS[topicKey])
+                ? keys[Math.floor(Math.random() * keys.length)]
+                : topicKey;
+            const cfg = TOPIC_CONFIGS[resolvedKey];
+
+            state.scenario = cfg.scenario;
+            const scSel = document.getElementById("scenarioSelect");
+            if (scSel && [...scSel.options].some(o => o.value === cfg.scenario)) {
+                scSel.value = cfg.scenario;
+            }
+
+            // Evidenzia il pulsante topic attivo
+            document.querySelectorAll(".topic-btn").forEach(btn => {
+                const isActive = btn.dataset.topic === resolvedKey;
+                btn.classList.toggle("border-[#d4a359]/60", isActive);
+                btn.classList.toggle("text-[#f0d39a]", isActive);
+            });
+
+            const t = TUTORS[state.tutor] || TUTORS.eloise;
+            const recentTopics = state.messages
+                .filter(m => m.topicTitle)
+                .slice(-4)
+                .map(m => m.topicTitle)
+                .join(", ");
+
+            state.isThinking = true;
+            setAvatarState("thinking");
+            document.getElementById("sendBtn").disabled = true;
+
+            try {
+                const topicPrompt = `Sei ${t.name}, brillante tutor madrelingua britannico (en-GB). Proponi allo studente (livello QCER ${state.level}) un argomento di conversazione davvero interessante, concreto e stimolante nell'ambito: ${cfg.angle}.
+${recentTopics ? `Evita di ripetere questi spunti già usati: ${recentTopics}.` : ""}
+Stile: colto ma conversazionale, come una bella chiacchierata a Londra. Adatta il lessico al livello ${state.level} ma includi 2 espressioni britanniche utili che lo studente può usare nella sua risposta.
+
+Restituisci SOLO JSON compatto e valido (no markdown):
+{"topic_title":"titolo breve e accattivante in italiano (max 6 parole)","opener_en":"breve introduzione stimolante di 2 frasi in British English (en-GB) + 1 domanda aperta coinvolgente","opener_it":"traduzione chiara in italiano","useful_expressions":[{"term":"espressione UK utile","meaning_it":"significato breve in italiano"}]}`;
+
+                const res = await callInteractionsFallback(topicPrompt, apiKey);
+                const openerEn = String(res.opener_en || "").trim();
+                if (!openerEn) throw new Error("Spunto vuoto ricevuto dal modello.");
+
+                const exprs = Array.isArray(res.useful_expressions)
+                    ? res.useful_expressions.filter(e => e && e.term).slice(0, 3)
+                    : [];
+
+                state.messages.push({
+                    role: "tutor",
+                    tutorId: state.tutor,
+                    topicBadge: cfg.label,
+                    topicTitle: String(res.topic_title || cfg.label).trim(),
+                    text: openerEn,
+                    translation: String(res.opener_it || "").trim(),
+                    usefulExpressions: exprs
+                });
+                saveActiveSession();
+                renderChat(true);
+
+                if (state.autoAudio) speakText(openerEn, null, { tutorId: state.tutor });
+                else setAvatarState("idle");
+            } catch (err) {
+                console.error(err);
+                showToast(`Errore proposta topic: ${err.message || "riprova"}`, "error");
+                setAvatarState("idle");
+            } finally {
+                state.isThinking = false;
+                document.getElementById("sendBtn").disabled = false;
+            }
         }
 
         function toggleAutoAudio() {
@@ -2309,7 +2572,9 @@
                 })
                 .join("\n");
 
-            const fullPrompt = `ORA sei ${t.name} (${state.tutor === "eloise" ? "tutor donna" : "tutor uomo"} madrelingua inglese britannico, en-GB) e insegnante esperto di grammatica e sintassi per studenti italiani. Non presentarti MAI come ${otherName}. Livello: ${state.level}. Scenario: ${state.scenario}.
+            const fullPrompt = `ORA sei ${t.name} (${state.tutor === "eloise" ? "tutor donna" : "tutor uomo"} madrelingua inglese britannico, en-GB), conversatore brillante e insegnante esperto di grammatica, sintassi e lessico per studenti italiani. Non presentarti MAI come ${otherName}. Livello: ${state.level}. Scenario/Tema attivo: ${state.scenario}.
+
+Conduci una conversazione stimolante e naturale (su cinema, attualità, letteratura, politica o sul tema attivo), usando autentico inglese britannico (en-GB) adatto al livello ${state.level} e inserendo naturalmente espressioni idiomatiche o lessico UK utile.
 
 Analizza con precisione OGNI errore reale nella frase dello studente:
 - Grammatica (tempi verbali, concordanza soggetto-verbo, ausiliari do/does/did, articoli a/an/the, pronomi, sostantivi numerabili/non numerabili)
@@ -2317,7 +2582,7 @@ Analizza con precisione OGNI errore reale nella frase dello studente:
 - Preposizioni (in/on/at/to/for/with/of) e naturalezza britannica (en-GB)
 
 Restituisci SOLO JSON compatto e valido (no markdown):
-{"reply":"risposta naturale come ${t.name} in UK English (max 2 frasi + 1 domanda)","reply_translation":"traduzione IT breve","turn_accuracy":0-100,"corrected_sentence":"intera frase riscritta correttamente e naturalmente in en-GB","corrections":[{"original":"parte errata esatta","corrected":"correzione UK naturale","category":"Grammatica|Sintassi|Preposizione|Tempo verbale|Articolo|Ordine parole|Naturalezza UK","explanation":"regola chiara e breve in italiano (cita il confronto con l'italiano se utile)"}]}
+{"reply":"risposta coinvolgente e naturale come ${t.name} in UK English (max 2 frasi + 1 domanda stimolante sul tema)","reply_translation":"traduzione IT breve","turn_accuracy":0-100,"corrected_sentence":"intera frase riscritta correttamente e naturalmente in en-GB","corrections":[{"original":"parte errata esatta","corrected":"correzione UK naturale","category":"Grammatica|Sintassi|Preposizione|Tempo verbale|Articolo|Ordine parole|Naturalezza UK","explanation":"regola chiara e breve in italiano (cita il confronto con l'italiano se utile)"}]}
 Se la frase è già perfetta e naturale in en-GB: "corrected_sentence":"" e "corrections":[].
 
 Chat:
@@ -2455,18 +2720,37 @@ Frase: "${userText}"`;
                 if (msg.role === "tutor") {
                     const msgTutorId = (msg.tutorId && TUTORS[msg.tutorId]) ? msg.tutorId : state.tutor;
                     const msgTutorName = TUTORS[msgTutorId].name;
-                    const badgeCls = msgTutorId === "arthur" ? "text-sky-300" : "text-rose-300";
+                    const badgeCls = msgTutorId === "arthur" ? "text-[#e5be7a]" : "text-rose-300";
+                    const topicHeaderHtml = msg.topicTitle
+                        ? `<div class="mb-2 pb-1.5 border-b border-white/[0.07] flex items-baseline justify-between gap-2">
+                               <span class="text-[10px] font-semibold uppercase tracking-widest text-[#d4a359]">${escapeHtml(msg.topicBadge || "Spunto")}</span>
+                               <span class="font-editorial text-xs font-semibold text-white truncate">${escapeHtml(msg.topicTitle)}</span>
+                           </div>`
+                        : "";
+                    const exprHtml = (Array.isArray(msg.usefulExpressions) && msg.usefulExpressions.length > 0)
+                        ? `<div class="mt-2.5 pt-2 border-t border-white/[0.07] space-y-1">
+                               <p class="text-[10px] font-semibold uppercase tracking-wider text-[#d4a359]">Espressioni utili da provare</p>
+                               ${msg.usefulExpressions.map(ex => `
+                                   <div class="flex items-center justify-between gap-2 text-xs">
+                                       <span class="text-slate-200"><strong class="text-white">${escapeHtml(ex.term)}</strong> <span class="text-slate-400">· ${escapeHtml(ex.meaning_it || "")}</span></span>
+                                       <button type="button" onclick="speakEncoded('${encodeAttr(ex.term)}', 0.95)" class="shrink-0 w-7 h-7 rounded-lg bg-[#1c2436] hover:bg-[#253048] flex items-center justify-center text-[11px]" title="Ascolta">🔊</button>
+                                   </div>
+                               `).join("")}
+                           </div>`
+                        : "";
                     const div = document.createElement("div");
-                    div.className = "flex flex-col items-start max-w-[92%]";
+                    div.className = "flex flex-col items-start max-w-[92%] sm:max-w-[85%]";
                     div.innerHTML = `
-                        <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-sm px-3.5 py-3 shadow-sm">
-                            <p class="text-[10px] font-bold uppercase tracking-wide mb-1 ${badgeCls}">${escapeHtml(msgTutorName)}</p>
-                            <p class="text-sm text-slate-100 leading-relaxed">${escapeHtml(msg.text)}</p>
-                            <p id="tr-${idx}" class="hidden text-xs text-slate-400 italic mt-2 pt-2 border-t border-slate-800">🇮🇹 ${escapeHtml(msg.translation)}</p>
+                        <div class="bg-[#131926] border border-white/[0.09] rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
+                            ${topicHeaderHtml}
+                            <p class="font-editorial text-[12px] font-semibold tracking-wide mb-1 ${badgeCls}">${escapeHtml(msgTutorName)}</p>
+                            <p class="text-[14px] text-slate-100 leading-relaxed">${escapeHtml(msg.text)}</p>
+                            ${exprHtml}
+                            <p id="tr-${idx}" class="hidden text-xs text-slate-400 italic mt-2 pt-2 border-t border-white/[0.07]">🇮🇹 ${escapeHtml(msg.translation)}</p>
                             <div class="mt-2.5 flex flex-wrap gap-1.5">
-                                <button onclick="speakByMsgIndex(${idx}, 1.0)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-[11px] font-semibold">🔊 1.0x</button>
-                                <button onclick="speakByMsgIndex(${idx}, 0.75)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold">🐢 0.75x</button>
-                                ${msg.translation ? `<button onclick="document.getElementById('tr-${idx}').classList.toggle('hidden')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold">🇮🇹 Traduci</button>` : ""}
+                                <button onclick="speakByMsgIndex(${idx}, 1.0)" class="px-2.5 py-1.5 rounded-lg bg-[#1b2334] hover:bg-[#242f45] border border-white/[0.06] text-slate-200 text-[11px] font-medium transition">🔊 1.0x</button>
+                                <button onclick="speakByMsgIndex(${idx}, 0.75)" class="px-2.5 py-1.5 rounded-lg bg-[#1b2334] hover:bg-[#242f45] border border-white/[0.06] text-slate-300 text-[11px] font-medium transition">🐢 0.75x</button>
+                                ${msg.translation ? `<button onclick="document.getElementById('tr-${idx}').classList.toggle('hidden')" class="px-2.5 py-1.5 rounded-lg bg-[#1b2334] hover:bg-[#242f45] border border-white/[0.06] text-slate-300 text-[11px] font-medium transition">🇮🇹 Traduci</button>` : ""}
                             </div>
                         </div>
                     `;
@@ -2478,8 +2762,8 @@ Frase: "${userText}"`;
                     const toolsHtml = buildOnDemandToolsHtml(msg);
 
                     wrap.innerHTML = `
-                        <div class="max-w-[88%] bg-rose-600 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 shadow-sm">
-                            <p class="text-sm leading-relaxed"><span class="opacity-80 mr-1">${badge}</span>${escapeHtml(msg.text)}</p>
+                        <div class="max-w-[88%] sm:max-w-[80%] bg-gradient-to-br from-[#c81e45] to-[#9f1239] text-white rounded-2xl rounded-tr-sm px-4 py-2.5 shadow-sm">
+                            <p class="text-[14px] leading-relaxed"><span class="opacity-80 mr-1">${badge}</span>${escapeHtml(msg.text)}</p>
                         </div>
                         ${toolsHtml}
                     `;
@@ -2506,15 +2790,15 @@ Frase: "${userText}"`;
                 const isLoad = !!loading[b.key];
                 const loaded = isFeatureLoaded(a, b.key);
                 const isOpen = !!open[b.key];
-                let cls = "bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500";
-                if (isLoad) cls = "bg-amber-950/60 border-amber-500/60 text-amber-200 animate-pulse";
-                else if (isOpen) cls = "bg-rose-600/20 border-rose-500 text-rose-200";
-                else if (loaded) cls = "bg-slate-800 border-emerald-500/50 text-emerald-300";
+                let cls = "bg-[#131926] border-white/[0.09] text-slate-300 hover:border-white/20";
+                if (isLoad) cls = "bg-[#d4a359]/15 border-[#d4a359]/60 text-[#f0d39a] animate-pulse";
+                else if (isOpen) cls = "bg-[#c81e45]/20 border-[#c81e45]/70 text-rose-200";
+                else if (loaded) cls = "bg-[#161e2e] border-emerald-500/45 text-emerald-300";
 
-                return `<button type="button" onclick="requestPhraseFeature('${msg.id}','${b.key}')" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${cls}">${isLoad ? "⏳ ..." : b.label}</button>`;
+                return `<button type="button" onclick="requestPhraseFeature('${msg.id}','${b.key}')" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-medium transition active:scale-95 ${cls}">${isLoad ? "⏳ ..." : b.label}</button>`;
             }).join("");
 
-            const starBtn = `<button type="button" onclick="toggleStar('${msg.id}')" class="px-2 py-1.5 rounded-xl border text-[11px] font-bold transition ${msg.starred ? "bg-amber-500/20 text-amber-300 border-amber-500/50" : "bg-slate-900 text-slate-400 border-slate-700"}">${msg.starred ? "⭐" : "☆"}</button>`;
+            const starBtn = `<button type="button" onclick="toggleStar('${msg.id}')" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition ${msg.starred ? "bg-[#d4a359]/20 text-[#f0d39a] border-[#d4a359]/50" : "bg-[#131926] text-slate-400 border-white/[0.09]"}">${msg.starred ? "⭐" : "☆"}</button>`;
 
             const panels = [];
 
@@ -2524,29 +2808,30 @@ Frase: "${userText}"`;
                 const showCorrected = cs && cs.toLowerCase() !== String(msg.text || "").trim().toLowerCase();
                 const encCs = encodeAttr(cs);
                 const fullBanner = showCorrected ? `
-                    <div class="bg-emerald-950/50 border border-emerald-700/60 rounded-xl p-2.5 space-y-1.5">
-                        <span class="text-[10px] font-bold uppercase text-emerald-300">✅ Frase corretta in inglese britannico</span>
+                    <div class="bg-emerald-950/35 border border-emerald-500/30 rounded-xl p-3 space-y-1.5">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">✅ Frase corretta in inglese britannico</span>
                         <p class="text-slate-100 font-semibold leading-snug">"${escapeHtml(cs)}"</p>
-                        <div class="flex gap-1.5">
-                            <button onclick="speakEncoded('${encCs}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
-                            <button onclick="speakEncoded('${encCs}', 0.75)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🐢 0.75x</button>
-                            <button onclick="openCoachEncoded('${encCs}','','Ripeti la frase corretta con intonazione britannica naturale.')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                        <div class="flex gap-1.5 pt-0.5">
+                            <button onclick="speakEncoded('${encCs}', 1.0)" class="px-2.5 py-1 rounded-lg bg-[#1b2334] text-[11px] font-medium text-slate-200">🔊 1.0x</button>
+                            <button onclick="speakEncoded('${encCs}', 0.75)" class="px-2.5 py-1 rounded-lg bg-[#1b2334] text-[11px] font-medium text-slate-300">🐢 0.75x</button>
+                            <button onclick="openCoachEncoded('${encCs}','','Ripeti la frase corretta con intonazione britannica naturale.')" class="px-2.5 py-1 rounded-lg bg-[#c81e45] text-white text-[11px] font-semibold">🎯 Pratica</button>
                         </div>
                     </div>
                 ` : "";
                 panels.push(hasErr
                     ? fullBanner + a.corrections.map(c => `
-                        <div class="bg-rose-950/40 border border-rose-900/60 rounded-xl p-2.5 space-y-1">
+                        <div class="bg-[#211019]/80 border border-[#c81e45]/30 rounded-xl p-2.5 space-y-1">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-rose-300">${escapeHtml(c.category)}</span>
+                                <span class="text-[10px] font-semibold uppercase tracking-wide text-rose-300">${escapeHtml(c.category)}</span>
+                                <span class="text-slate-600">·</span>
                                 <span class="line-through text-rose-400">${escapeHtml(c.original)}</span>
                                 <span class="text-slate-500">→</span>
-                                <span class="text-emerald-300 font-bold">${escapeHtml(c.corrected)}</span>
+                                <span class="text-emerald-300 font-semibold">${escapeHtml(c.corrected)}</span>
                             </div>
                             <p class="text-slate-300 leading-snug">${escapeHtml(c.explanation)}</p>
                         </div>
                     `).join("")
-                    : (fullBanner || `<div class="bg-emerald-950/40 border border-emerald-900/60 text-emerald-300 rounded-xl p-2.5">✅ Nessun errore grammaticale o sintattico rilevante!</div>`)
+                    : (fullBanner || `<div class="bg-emerald-950/35 border border-emerald-500/30 text-emerald-300 rounded-xl p-2.5">✅ Nessun errore grammaticale o sintattico rilevante!</div>`)
                 );
             }
 
@@ -2555,20 +2840,20 @@ Frase: "${userText}"`;
                 const encWritten = encodeAttr(a.written_uk || "");
                 panels.push(`
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
-                            <span class="text-[10px] font-bold uppercase text-emerald-400">🗣️ Parlato Naturale (UK)</span>
+                        <div class="bg-[#0b0e14] border border-white/[0.08] rounded-xl p-2.5 space-y-1.5">
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">🗣️ Parlato Naturale (UK)</span>
                             <p class="text-slate-100 font-medium">"${escapeHtml(a.spoken_uk)}"</p>
                             <div class="flex gap-1.5">
-                                <button onclick="speakEncoded('${encSpoken}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
-                                <button onclick="openCoachEncoded('${encSpoken}','','Ripeti con ritmo naturale UK.')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                                <button onclick="speakEncoded('${encSpoken}', 1.0)" class="px-2 py-1 rounded-lg bg-[#1b2334] text-[11px] font-medium">🔊 1.0x</button>
+                                <button onclick="openCoachEncoded('${encSpoken}','','Ripeti con ritmo naturale UK.')" class="px-2 py-1 rounded-lg bg-[#c81e45] text-white text-[11px] font-semibold">🎯 Pratica</button>
                             </div>
                         </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
-                            <span class="text-[10px] font-bold uppercase text-indigo-400">✍️ Scritto Formale (UK)</span>
+                        <div class="bg-[#0b0e14] border border-white/[0.08] rounded-xl p-2.5 space-y-1.5">
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-[#e5be7a]">✍️ Scritto Formale (UK)</span>
                             <p class="text-slate-100 font-medium">"${escapeHtml(a.written_uk)}"</p>
                             <div class="flex gap-1.5">
-                                <button onclick="speakEncoded('${encWritten}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
-                                <button onclick="openCoachEncoded('${encWritten}','','Scandisci bene le consonanti finali.')" class="px-2 py-1 rounded-lg bg-slate-700 text-white text-[11px] font-bold">🎯 Pratica</button>
+                                <button onclick="speakEncoded('${encWritten}', 1.0)" class="px-2 py-1 rounded-lg bg-[#1b2334] text-[11px] font-medium">🔊 1.0x</button>
+                                <button onclick="openCoachEncoded('${encWritten}','','Scandisci bene le consonanti finali.')" class="px-2 py-1 rounded-lg bg-[#253048] text-white text-[11px] font-semibold">🎯 Pratica</button>
                             </div>
                         </div>
                     </div>
@@ -2576,43 +2861,43 @@ Frase: "${userText}"`;
             }
 
             if (open.structure && isFeatureLoaded(a, "structure")) {
-                panels.push(`<div class="bg-amber-950/30 border border-amber-800/50 rounded-xl p-2.5 text-amber-200"><strong>💡 Riflessione sulla struttura:</strong> ${escapeHtml(a.structure_reflection)}</div>`);
+                panels.push(`<div class="bg-[#d4a359]/10 border border-[#d4a359]/25 rounded-xl p-2.5 text-[#f0d39a] leading-relaxed"><strong>💡 Riflessione sulla struttura:</strong> ${escapeHtml(a.structure_reflection)}</div>`);
             }
 
             if (open.pronunciation && isFeatureLoaded(a, "pronunciation")) {
                 const encOrig = encodeAttr(msg.text || "");
                 const notes = (a.pronunciation_notes || []).map(p => `
-                    <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2">
+                    <div class="flex items-center justify-between gap-2 bg-[#0b0e14] border border-white/[0.08] rounded-xl px-3 py-2">
                         <div class="min-w-0">
-                            <span class="font-bold text-white">${escapeHtml(p.word)}</span>
-                            <span class="font-mono text-rose-400 ml-1">${escapeHtml(p.ipa)}</span>
-                            <p class="text-[11px] text-slate-400">${escapeHtml(p.tip_it)}</p>
+                            <span class="font-semibold text-white">${escapeHtml(p.word)}</span>
+                            <span class="font-mono-code text-[#e5be7a] ml-1.5">${escapeHtml(p.ipa)}</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(p.tip_it)}</p>
                         </div>
                         <div class="flex gap-1 shrink-0">
-                            <button onclick="speakEncoded('${encodeAttr(p.word)}', 0.85)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">🔊</button>
-                            <button onclick="openCoachEncoded('${encodeAttr(p.word)}','${encodeAttr(p.ipa)}','${encodeAttr(p.tip_it)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                            <button onclick="speakEncoded('${encodeAttr(p.word)}', 0.85)" class="w-8 h-8 rounded-lg bg-[#1b2334] flex items-center justify-center">🔊</button>
+                            <button onclick="openCoachEncoded('${encodeAttr(p.word)}','${encodeAttr(p.ipa)}','${encodeAttr(p.tip_it)}')" class="px-2.5 py-1.5 rounded-lg bg-[#c81e45] text-white text-[11px] font-semibold">🎯 Pratica</button>
                         </div>
                     </div>
                 `).join("");
                 panels.push(`
                     <div class="space-y-1.5">
                         ${notes}
-                        <button onclick="openCoachEncoded('${encOrig}','','Ripeti tutta la frase con ritmo britannico.')" class="w-full py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200">🎯 Pratica tutta la frase nel Coach</button>
+                        <button onclick="openCoachEncoded('${encOrig}','','Ripeti tutta la frase con ritmo britannico.')" class="w-full py-2 rounded-xl bg-[#1b2334] border border-white/[0.08] text-[11px] font-semibold text-slate-200">🎯 Pratica tutta la frase nel Coach</button>
                     </div>
                 `);
             }
 
             if (open.vocab && isFeatureLoaded(a, "vocab")) {
                 const vocabHtml = (a.vocab_upgrades || []).map(v => `
-                    <div class="bg-indigo-950/40 border border-indigo-900/60 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+                    <div class="bg-[#0b0e14] border border-[#d4a359]/25 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <span class="font-bold text-indigo-200">${escapeHtml(v.term)}</span>
-                            <span class="text-[10px] px-1 py-0.5 rounded bg-indigo-900 text-indigo-200 ml-1">${escapeHtml(v.level || "B2")}</span>
-                            <span class="font-mono text-[11px] text-rose-300 ml-1">${escapeHtml(v.ipa || "")}</span>
-                            <p class="text-[11px] text-slate-300">${escapeHtml(v.meaning_it)}</p>
+                            <span class="font-semibold text-white">${escapeHtml(v.term)}</span>
+                            <span class="font-mono-code text-[10px] text-[#e5be7a] ml-1.5">${escapeHtml(v.level || "B2")}</span>
+                            <span class="font-mono-code text-[11px] text-rose-300 ml-1.5">${escapeHtml(v.ipa || "")}</span>
+                            <p class="text-[11px] text-slate-300 mt-0.5">${escapeHtml(v.meaning_it)}</p>
                             ${v.example ? `<p class="text-[11px] text-slate-400 italic mt-0.5">"${escapeHtml(v.example)}"</p>` : ""}
                         </div>
-                        <button onclick="speakEncoded('${encodeAttr(v.term)}', 1.0)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">🔊</button>
+                        <button onclick="speakEncoded('${encodeAttr(v.term)}', 1.0)" class="w-8 h-8 rounded-lg bg-[#1b2334] flex items-center justify-center shrink-0">🔊</button>
                     </div>
                 `).join("");
                 panels.push(vocabHtml || `<div class="text-slate-400 text-xs">Nessun upgrade suggerito per questa frase.</div>`);
@@ -2623,7 +2908,7 @@ Frase: "${userText}"`;
                     ${pillHtml}
                     ${starBtn}
                 </div>
-                ${panels.length ? `<div class="mt-2 w-full bg-slate-900 border border-slate-800 rounded-2xl p-2.5 space-y-2 text-xs">${panels.join("")}</div>` : ""}
+                ${panels.length ? `<div class="mt-2 w-full bg-[#131823] border border-white/[0.08] rounded-2xl p-3 space-y-2 text-xs">${panels.join("")}</div>` : ""}
             `;
         }
 
@@ -2641,28 +2926,29 @@ Frase: "${userText}"`;
                 const showCorrected = cs && cs.toLowerCase() !== String(item.originalText || "").trim().toLowerCase();
                 const encCs = encodeAttr(cs);
                 const fullBanner = showCorrected ? `
-                    <div class="bg-emerald-950/50 border border-emerald-700/60 rounded-xl p-2.5 space-y-1.5">
-                        <span class="text-[10px] font-bold uppercase text-emerald-300">✅ Frase corretta in inglese britannico</span>
+                    <div class="bg-emerald-950/35 border border-emerald-500/30 rounded-xl p-2.5 space-y-1.5">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">✅ Frase corretta in inglese britannico</span>
                         <p class="text-slate-100 font-semibold leading-snug">"${escapeHtml(cs)}"</p>
                         <div class="flex gap-1.5">
-                            <button onclick="speakEncoded('${encCs}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
-                            <button onclick="openCoachEncoded('${encCs}','','Ripeti la frase corretta con intonazione britannica naturale.')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                            <button onclick="speakEncoded('${encCs}', 1.0)" class="px-2 py-1 rounded-lg bg-[#1b2334] text-[11px] font-medium">🔊 1.0x</button>
+                            <button onclick="openCoachEncoded('${encCs}','','Ripeti la frase corretta con intonazione britannica naturale.')" class="px-2 py-1 rounded-lg bg-[#c81e45] text-white text-[11px] font-semibold">🎯 Pratica</button>
                         </div>
                     </div>
                 ` : "";
                 sections.push(hasErr
                     ? fullBanner + item.corrections.map(c => `
-                        <div class="bg-rose-950/40 border border-rose-900/60 rounded-xl p-2.5 space-y-1">
+                        <div class="bg-[#211019]/80 border border-[#c81e45]/30 rounded-xl p-2.5 space-y-1">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-rose-300">${escapeHtml(c.category)}</span>
+                                <span class="text-[10px] font-semibold uppercase text-rose-300">${escapeHtml(c.category)}</span>
+                                <span class="text-slate-600">·</span>
                                 <span class="line-through text-rose-400">${escapeHtml(c.original)}</span>
                                 <span class="text-slate-500">→</span>
-                                <span class="text-emerald-300 font-bold">${escapeHtml(c.corrected)}</span>
+                                <span class="text-emerald-300 font-semibold">${escapeHtml(c.corrected)}</span>
                             </div>
                             <p class="text-slate-300 leading-snug">${escapeHtml(c.explanation)}</p>
                         </div>
                     `).join("")
-                    : (fullBanner || `<div class="bg-emerald-950/40 border border-emerald-900/60 text-emerald-300 rounded-xl p-2.5">✅ Nessun errore grammaticale o sintattico rilevante!</div>`)
+                    : (fullBanner || `<div class="bg-emerald-950/35 border border-emerald-500/30 text-emerald-300 rounded-xl p-2.5">✅ Nessun errore grammaticale o sintattico rilevante!</div>`)
                 );
             }
 
@@ -2671,20 +2957,20 @@ Frase: "${userText}"`;
                 const encWritten = encodeAttr(item.written_uk || "");
                 sections.push(`
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
-                            <span class="text-[10px] font-bold uppercase text-emerald-400">🗣️ Parlato Naturale (UK)</span>
+                        <div class="bg-[#0b0e14] border border-white/[0.08] rounded-xl p-2.5 space-y-1.5">
+                            <span class="text-[10px] font-semibold uppercase text-emerald-400">🗣️ Parlato Naturale (UK)</span>
                             <p class="text-slate-100 font-medium">"${escapeHtml(item.spoken_uk || "")}"</p>
                             <div class="flex gap-1.5">
-                                <button onclick="speakEncoded('${encSpoken}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
-                                <button onclick="openCoachEncoded('${encSpoken}','','Ripeti con ritmo naturale UK.')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                                <button onclick="speakEncoded('${encSpoken}', 1.0)" class="px-2 py-1 rounded-lg bg-[#1b2334] text-[11px] font-medium">🔊 1.0x</button>
+                                <button onclick="openCoachEncoded('${encSpoken}','','Ripeti con ritmo naturale UK.')" class="px-2 py-1 rounded-lg bg-[#c81e45] text-white text-[11px] font-semibold">🎯 Pratica</button>
                             </div>
                         </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
-                            <span class="text-[10px] font-bold uppercase text-indigo-400">✍️ Scritto Formale (UK)</span>
+                        <div class="bg-[#0b0e14] border border-white/[0.08] rounded-xl p-2.5 space-y-1.5">
+                            <span class="text-[10px] font-semibold uppercase text-[#e5be7a]">✍️ Scritto Formale (UK)</span>
                             <p class="text-slate-100 font-medium">"${escapeHtml(item.written_uk || "")}"</p>
                             <div class="flex gap-1.5">
-                                <button onclick="speakEncoded('${encWritten}', 1.0)" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">🔊 1.0x</button>
-                                <button onclick="openCoachEncoded('${encWritten}','','Scandisci bene le consonanti finali.')" class="px-2 py-1 rounded-lg bg-slate-700 text-white text-[11px] font-bold">🎯 Pratica</button>
+                                <button onclick="speakEncoded('${encWritten}', 1.0)" class="px-2 py-1 rounded-lg bg-[#1b2334] text-[11px] font-medium">🔊 1.0x</button>
+                                <button onclick="openCoachEncoded('${encWritten}','','Scandisci bene le consonanti finali.')" class="px-2 py-1 rounded-lg bg-[#253048] text-white text-[11px] font-semibold">🎯 Pratica</button>
                             </div>
                         </div>
                     </div>
@@ -2692,32 +2978,32 @@ Frase: "${userText}"`;
             }
 
             if (item.structure_reflection) {
-                sections.push(`<div class="bg-amber-950/30 border border-amber-800/50 rounded-xl p-2.5 text-amber-200"><strong>💡 Riflessione:</strong> ${escapeHtml(item.structure_reflection)}</div>`);
+                sections.push(`<div class="bg-[#d4a359]/10 border border-[#d4a359]/25 rounded-xl p-2.5 text-[#f0d39a]"><strong>💡 Riflessione:</strong> ${escapeHtml(item.structure_reflection)}</div>`);
             }
 
             if (Array.isArray(item.pronunciation_notes) && item.pronunciation_notes.length > 0) {
                 sections.push(`<div class="space-y-1.5">${item.pronunciation_notes.map(p => `
-                    <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2">
+                    <div class="flex items-center justify-between gap-2 bg-[#0b0e14] border border-white/[0.08] rounded-xl px-2.5 py-2">
                         <div class="min-w-0">
-                            <span class="font-bold text-white">${escapeHtml(p.word)}</span>
-                            <span class="font-mono text-rose-400 ml-1">${escapeHtml(p.ipa)}</span>
+                            <span class="font-semibold text-white">${escapeHtml(p.word)}</span>
+                            <span class="font-mono-code text-[#e5be7a] ml-1.5">${escapeHtml(p.ipa)}</span>
                             <p class="text-[11px] text-slate-400">${escapeHtml(p.tip_it)}</p>
                         </div>
-                        <button onclick="openCoachEncoded('${encodeAttr(p.word)}','${encodeAttr(p.ipa)}','${encodeAttr(p.tip_it)}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">🎯 Pratica</button>
+                        <button onclick="openCoachEncoded('${encodeAttr(p.word)}','${encodeAttr(p.ipa)}','${encodeAttr(p.tip_it)}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#c81e45] text-white text-[11px] font-semibold">🎯 Pratica</button>
                     </div>
                 `).join("")}</div>`);
             }
 
             if (Array.isArray(item.vocab_upgrades) && item.vocab_upgrades.length > 0) {
                 sections.push(`<div class="space-y-1.5">${item.vocab_upgrades.map(v => `
-                    <div class="bg-indigo-950/40 border border-indigo-900/60 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <div class="bg-[#0b0e14] border border-[#d4a359]/25 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <span class="font-bold text-indigo-200">${escapeHtml(v.term)}</span>
-                            <span class="text-[10px] px-1 py-0.5 rounded bg-indigo-900 text-indigo-200 ml-1">${escapeHtml(v.level || "B2")}</span>
-                            <span class="font-mono text-[11px] text-rose-300 ml-1">${escapeHtml(v.ipa || "")}</span>
+                            <span class="font-semibold text-white">${escapeHtml(v.term)}</span>
+                            <span class="font-mono-code text-[10px] text-[#e5be7a] ml-1.5">${escapeHtml(v.level || "B2")}</span>
+                            <span class="font-mono-code text-[11px] text-rose-300 ml-1.5">${escapeHtml(v.ipa || "")}</span>
                             <p class="text-[11px] text-slate-300">${escapeHtml(v.meaning_it)}</p>
                         </div>
-                        <button onclick="speakEncoded('${encodeAttr(v.term)}', 1.0)" class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">🔊</button>
+                        <button onclick="speakEncoded('${encodeAttr(v.term)}', 1.0)" class="w-8 h-8 rounded-lg bg-[#1b2334] flex items-center justify-center shrink-0">🔊</button>
                     </div>
                 `).join("")}</div>`);
             }
@@ -2727,10 +3013,10 @@ Frase: "${userText}"`;
                 : `<p class="text-slate-400">Nessun approfondimento salvato per questa frase (usa i pulsanti sotto la frase in chat per generarli).</p>`;
 
             return `
-                <details ${openDefault ? "open" : ""} class="mt-2 w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden text-xs">
-                    <summary class="cursor-pointer px-3 py-2.5 bg-slate-800/60 flex items-center justify-between gap-2">
-                        <span class="font-bold text-slate-200">🔍 Dettagli (${item.accuracy || 85}%)</span>
-                        <button type="button" onclick="event.preventDefault(); toggleStar('${item.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold ${item.starred ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-slate-300"}">
+                <details ${openDefault ? "open" : ""} class="mt-2 w-full bg-[#0f141e] border border-white/[0.08] rounded-2xl overflow-hidden text-xs">
+                    <summary class="cursor-pointer px-3 py-2.5 bg-[#161d2c] flex items-center justify-between gap-2">
+                        <span class="font-semibold text-slate-200">🔍 Dettagli · <span class="font-mono-code text-emerald-400">${item.accuracy || 85}%</span></span>
+                        <button type="button" onclick="event.preventDefault(); toggleStar('${item.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${item.starred ? "bg-[#d4a359]/20 text-[#f0d39a] border border-[#d4a359]/40" : "bg-[#1e273a] text-slate-300"}">
                             ${item.starred ? "⭐ Salvata" : "☆ Salva"}
                         </button>
                     </summary>
@@ -3000,32 +3286,96 @@ Frase: "${userText}"`;
                 : 85;
 
             try {
-                const tr = state.messages.slice(-12).map(m => `${m.role === "user" ? "Studente" : "Tutor"}: ${m.text}`).join("\n");
-                const sumPrompt = `Crea un riepilogo didattico conciso in ITALIANO per progredire da B1 a C1 (${state.level}, ${state.scenario}).
-Restituisci SOLO JSON valido con le chiavi:
-- overall_feedback: stringa (max 2 frasi)
-- sentence_rules: array di max 3 brevi regole pratiche
-- next_level_tip: stringa (1 consiglio breve)
+                const tr = state.messages.slice(-24).map(m => {
+                    const who = m.role === "user" ? "Studente" : ((m.tutorId && TUTORS[m.tutorId]) ? TUTORS[m.tutorId].name : "Tutor");
+                    const corrNote = (m.role === "user" && m.analysis && Array.isArray(m.analysis.corrections) && m.analysis.corrections.length)
+                        ? ` [Correzioni: ${m.analysis.corrections.map(c => `${c.original} -> ${c.corrected}`).join("; ")}]`
+                        : "";
+                    return `${who}: ${String(m.text || "").slice(0, 280)}${corrNote}`;
+                }).join("\n");
+
+                const sumPrompt = `Crea un riepilogo didattico completo e preciso in ITALIANO per uno studente che progredisce da B1 a C1 in inglese britannico (en-GB). Livello attuale: ${state.level}. Tema/Scenario: ${state.scenario}.
+
+Analizza tutta la conversazione qui sotto e individua:
+1. I punti cardine GRAMMATICALI realmente toccati o corretti durante la conversazione (tempi, sintassi, preposizioni, articoli, connettivi).
+2. I punti cardine LESSICALI emersi (espressioni britanniche, collocazioni, sfumature di registro, phrasal verbs usati dal tutor o migliorati).
+3. I VOCABOLI NUOVI imparati o introdotti nella sessione (parole o espressioni UK utili emerse nella chat, con trascrizione IPA britannica, significato italiano, livello QCER ed esempio breve).
+
+Restituisci SOLO JSON compatto e valido (no markdown):
+{
+  "overall_feedback": "valutazione chiara e incoraggiante in italiano (2-3 frasi)",
+  "grammar_takeaways": [{"topic": "nome punto grammaticale", "rule_it": "regola chiara in italiano", "example_uk": "frase esempio corretta in en-GB"}],
+  "lexical_takeaways": [{"expression": "espressione o collocazione UK", "nuance_it": "sfumatura d'uso in italiano", "example_uk": "breve frase esempio in en-GB"}],
+  "new_vocabulary": [{"term": "parola o espressione UK", "ipa": "/trascrizione IPA UK/", "meaning_it": "significato in italiano", "level": "B1|B2|C1", "example": "breve frase esempio UK"}],
+  "sentence_rules": ["regola pratica 1", "regola pratica 2"],
+  "next_level_tip": "1 consiglio concreto per passare al livello successivo"
+}
+Includi 2-4 elementi in grammar_takeaways, 2-4 in lexical_takeaways e 3-6 in new_vocabulary.
 
 Trascrizione:
 ${tr}`;
                 const sum = await callInteractionsFallback(sumPrompt, apiKey);
 
+                const newVocab = Array.isArray(sum.new_vocabulary)
+                    ? sum.new_vocabulary.filter(v => v && v.term).slice(0, 8)
+                    : [];
+                const grammarTakeaways = Array.isArray(sum.grammar_takeaways)
+                    ? sum.grammar_takeaways.filter(g => g && (g.topic || g.rule_it)).slice(0, 5)
+                    : [];
+                const lexicalTakeaways = Array.isArray(sum.lexical_takeaways)
+                    ? sum.lexical_takeaways.filter(l => l && (l.expression || l.nuance_it)).slice(0, 5)
+                    : [];
+
+                const nowLabel = new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
                 const store = loadStore();
-                store.lastSummary = { ...sum, accuracy: avgAcc };
+                store.lastSummary = {
+                    overall_feedback: sum.overall_feedback || "",
+                    grammar_takeaways: grammarTakeaways,
+                    lexical_takeaways: lexicalTakeaways,
+                    new_vocabulary: newVocab,
+                    sentence_rules: Array.isArray(sum.sentence_rules) ? sum.sentence_rules : [],
+                    next_level_tip: sum.next_level_tip || "",
+                    accuracy: avgAcc,
+                    scenario: state.scenario,
+                    level: state.level,
+                    date: nowLabel
+                };
+
+                // Salva automaticamente i vocaboli nuovi nel Vocabolario Britannico personale
+                let addedVocab = 0;
+                newVocab.forEach(v => {
+                    const cleanTerm = String(v.term || "").trim();
+                    if (cleanTerm && !store.vocab.some(x => String(x.term || "").toLowerCase() === cleanTerm.toLowerCase())) {
+                        store.vocab.unshift({
+                            term: cleanTerm,
+                            ipa: v.ipa || "",
+                            meaning_it: v.meaning_it || "",
+                            level: v.level || state.level,
+                            example: v.example || ""
+                        });
+                        addedVocab += 1;
+                    }
+                });
+
                 store.lessons.unshift({
-                    date: new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+                    date: nowLabel,
                     level: state.level,
                     scenario: state.scenario,
                     turns: userMsgs.length,
                     accuracy: avgAcc,
-                    feedback: sum.overall_feedback
+                    newVocabCount: newVocab.length,
+                    feedback: sum.overall_feedback || ""
                 });
                 saveStore(store);
                 addXp(30);
                 document.getElementById("summaryLoadingBox").classList.add("hidden");
                 renderArchiveTab();
-                showToast("Lezione salvata nei progressi!", "success");
+                showToast(
+                    addedVocab > 0
+                        ? `Riepilogo pronto · ${addedVocab} nuovi vocaboli UK salvati!`
+                        : "Riepilogo salvato nei progressi!",
+                    "success"
+                );
             } catch (e) {
                 document.getElementById("summaryLoadingBox").classList.add("hidden");
                 showToast(`Errore riepilogo: ${e && e.message ? e.message : "riprova"}`, "error");
@@ -3036,8 +3386,8 @@ ${tr}`;
             state.archiveFilter = f;
             document.querySelectorAll(".filter-btn").forEach(b => {
                 b.className = b.dataset.filter === f
-                    ? "filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-rose-600 text-white"
-                    : "filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-slate-800 text-slate-300";
+                    ? "filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-[#c81e45] text-white transition"
+                    : "filter-btn shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-[#161c2a] border border-white/[0.08] text-slate-300 transition";
             });
             renderArchiveTab();
         }
@@ -3045,11 +3395,92 @@ ${tr}`;
         function renderArchiveTab() {
             const store = loadStore();
             if (store.lastSummary) {
+                const s = store.lastSummary;
                 document.getElementById("lastSummaryCard").classList.remove("hidden");
-                document.getElementById("sumAccuracyBadge").textContent = `${store.lastSummary.accuracy}%`;
-                document.getElementById("sumFeedbackText").textContent = store.lastSummary.overall_feedback;
-                document.getElementById("sumRulesList").innerHTML = (store.lastSummary.sentence_rules || []).map(r => `<li>• ${escapeHtml(r)}</li>`).join("");
-                document.getElementById("sumNextTipText").textContent = `🚀 ${store.lastSummary.next_level_tip}`;
+                const metaParts = [s.scenario, s.level, s.date].filter(Boolean);
+                const metaEl = document.getElementById("sumMetaLine");
+                if (metaEl) metaEl.textContent = metaParts.length ? metaParts.join(" · ") : "Ultimo Riepilogo";
+                document.getElementById("sumAccuracyBadge").textContent = `${s.accuracy || 0}%`;
+                document.getElementById("sumFeedbackText").textContent = s.overall_feedback || "";
+
+                // 1. Punti cardine grammaticali
+                const gList = Array.isArray(s.grammar_takeaways) ? s.grammar_takeaways : [];
+                const gBox = document.getElementById("sumGrammarBox");
+                if (gList.length > 0) {
+                    gBox.classList.remove("hidden");
+                    document.getElementById("sumGrammarList").innerHTML = gList.map(g => `
+                        <div class="bg-[#0b0e14]/80 border border-white/[0.08] rounded-xl p-3 space-y-1">
+                            <p class="text-xs font-semibold text-white">${escapeHtml(g.topic || "Grammatica")}</p>
+                            <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(g.rule_it || "")}</p>
+                            ${g.example_uk ? `
+                                <div class="flex items-center justify-between gap-2 pt-1">
+                                    <p class="text-xs text-emerald-300 italic">"${escapeHtml(g.example_uk)}"</p>
+                                    <button type="button" onclick="speakEncoded('${encodeAttr(g.example_uk)}', 0.95)" class="shrink-0 w-7 h-7 rounded-lg bg-[#1b2334] text-xs flex items-center justify-center" title="Ascolta">🔊</button>
+                                </div>
+                            ` : ""}
+                        </div>
+                    `).join("");
+                } else {
+                    gBox.classList.add("hidden");
+                }
+
+                // 2. Punti cardine lessicali
+                const lList = Array.isArray(s.lexical_takeaways) ? s.lexical_takeaways : [];
+                const lBox = document.getElementById("sumLexicalBox");
+                if (lList.length > 0) {
+                    lBox.classList.remove("hidden");
+                    document.getElementById("sumLexicalList").innerHTML = lList.map(l => `
+                        <div class="bg-[#0b0e14]/80 border border-white/[0.08] rounded-xl p-3 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs font-semibold text-[#f0d39a]">${escapeHtml(l.expression || "")}</p>
+                                ${l.expression ? `<button type="button" onclick="speakEncoded('${encodeAttr(l.expression)}', 0.95)" class="shrink-0 w-7 h-7 rounded-lg bg-[#1b2334] text-xs flex items-center justify-center" title="Ascolta">🔊</button>` : ""}
+                            </div>
+                            <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(l.nuance_it || "")}</p>
+                            ${l.example_uk ? `<p class="text-xs text-slate-400 italic">"${escapeHtml(l.example_uk)}"</p>` : ""}
+                        </div>
+                    `).join("");
+                } else {
+                    lBox.classList.add("hidden");
+                }
+
+                // 3. Vocaboli nuovi imparati
+                const vList = Array.isArray(s.new_vocabulary) ? s.new_vocabulary : [];
+                const vBox = document.getElementById("sumVocabBox");
+                if (vList.length > 0) {
+                    vBox.classList.remove("hidden");
+                    document.getElementById("sumVocabCount").textContent = `${vList.length} nuovi`;
+                    document.getElementById("sumVocabList").innerHTML = vList.map(v => `
+                        <div class="bg-[#0b0e14]/80 border border-emerald-500/20 rounded-xl p-3 flex items-start justify-between gap-2.5">
+                            <div class="min-w-0 space-y-0.5">
+                                <div class="flex flex-wrap items-baseline gap-1.5">
+                                    <span class="text-xs font-semibold text-white">${escapeHtml(v.term || "")}</span>
+                                    ${v.level ? `<span class="font-mono-code text-[10px] text-[#e5be7a]">${escapeHtml(v.level)}</span>` : ""}
+                                    ${v.ipa ? `<span class="font-mono-code text-[11px] text-rose-300">${escapeHtml(v.ipa)}</span>` : ""}
+                                </div>
+                                <p class="text-xs text-slate-300">${escapeHtml(v.meaning_it || "")}</p>
+                                ${v.example ? `<p class="text-[11px] text-slate-400 italic">"${escapeHtml(v.example)}"</p>` : ""}
+                            </div>
+                            <div class="flex gap-1 shrink-0">
+                                <button type="button" onclick="speakEncoded('${encodeAttr(v.term || "")}', 0.95)" class="w-8 h-8 rounded-lg bg-[#1b2334] text-xs flex items-center justify-center" title="Ascolta">🔊</button>
+                                <button type="button" onclick="openCoachEncoded('${encodeAttr(v.term || "")}','${encodeAttr(v.ipa || "")}','Ripeti il nuovo vocabolo con accento britannico.')" class="w-8 h-8 rounded-lg bg-[#c81e45] text-white text-xs flex items-center justify-center" title="Pratica pronuncia">🎯</button>
+                            </div>
+                        </div>
+                    `).join("");
+                } else {
+                    vBox.classList.add("hidden");
+                }
+
+                // 4. Regole sintetiche (mostrate se presenti e assenti i nuovi takeaway dettagliati, o come promemoria compatto)
+                const rules = Array.isArray(s.sentence_rules) ? s.sentence_rules.filter(Boolean) : [];
+                const rBox = document.getElementById("sumRulesBox");
+                if (rules.length > 0 && gList.length === 0) {
+                    rBox.classList.remove("hidden");
+                    document.getElementById("sumRulesList").innerHTML = rules.map(r => `<li>· ${escapeHtml(r)}</li>`).join("");
+                } else {
+                    rBox.classList.add("hidden");
+                }
+
+                document.getElementById("sumNextTipText").textContent = s.next_level_tip ? `🚀 Prossimo passo: ${s.next_level_tip}` : "";
             }
 
             let list = store.phrases || [];
@@ -3062,9 +3493,9 @@ ${tr}`;
                 el.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Nessuna frase in questo filtro.</p>`;
             } else {
                 el.innerHTML = list.map(p => `
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-                        <p class="text-[11px] text-slate-400 mb-1">${escapeHtml(p.date)} • ${escapeHtml(p.level)}</p>
-                        <p class="text-sm font-semibold text-white mb-1">"${escapeHtml(p.originalText)}"</p>
+                    <div class="bg-[#131823] border border-white/[0.08] rounded-2xl p-3.5">
+                        <p class="font-mono-code text-[11px] text-slate-400 mb-1">${escapeHtml(p.date)} · ${escapeHtml(p.level)}</p>
+                        <p class="text-sm font-medium text-white mb-1">"${escapeHtml(p.originalText)}"</p>
                         ${buildAnalysisHtml(p, false)}
                     </div>
                 `).join("");
@@ -3083,9 +3514,9 @@ ${tr}`;
 
             const currIdx = CEFR_LEVELS.indexOf(state.level);
             document.getElementById("cefrRoadmap").innerHTML = CEFR_LEVELS.map((l, i) => `
-                <div class="rounded-xl p-2 text-center border ${i === currIdx ? "bg-rose-600 text-white border-rose-500" : i < currIdx ? "bg-emerald-950/50 text-emerald-300 border-emerald-800" : "bg-slate-950 text-slate-500 border-slate-800"}">
-                    <span class="block text-xs font-extrabold">${l}</span>
-                    <span class="block text-[9px] opacity-80">${XP_THRESHOLDS[l]}</span>
+                <div class="rounded-xl p-2 text-center border transition ${i === currIdx ? "bg-[#c81e45] text-white border-[#e11d48]" : i < currIdx ? "bg-emerald-950/40 text-emerald-300 border-emerald-500/30" : "bg-[#0b0e14] text-slate-500 border-white/[0.07]"}">
+                    <span class="block font-mono-code text-xs font-semibold">${l}</span>
+                    <span class="block font-mono-code text-[9px] opacity-80">${XP_THRESHOLDS[l]}</span>
                 </div>
             `).join("");
 
@@ -3105,10 +3536,10 @@ ${tr}`;
                 }));
                 c.innerHTML = `
                     <svg viewBox="0 0 ${w} ${h}" class="w-full h-36">
-                        <line x1="${px}" y1="${py}" x2="${w - px}" y2="${py}" stroke="#1e293b" stroke-dasharray="3"/>
+                        <line x1="${px}" y1="${py}" x2="${w - px}" y2="${py}" stroke="#232c3f" stroke-dasharray="3"/>
                         <line x1="${px}" y1="${h - py}" x2="${w - px}" y2="${h - py}" stroke="#334155"/>
-                        ${pts.length > 1 ? `<polyline fill="none" stroke="#e11d48" stroke-width="2.5" points="${pts.map(p => `${p.x},${p.y}`).join(" ")}"/>` : ""}
-                        ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="#10b981"/><text x="${p.x}" y="${p.y - 8}" text-anchor="middle" font-size="9" fill="#cbd5e1">${p.acc}%</text>`).join("")}
+                        ${pts.length > 1 ? `<polyline fill="none" stroke="#d4a359" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(p => `${p.x},${p.y}`).join(" ")}"/>` : ""}
+                        ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="#c81e45" stroke="#0b0e14" stroke-width="1.5"/><text x="${p.x}" y="${p.y - 8}" text-anchor="middle" font-size="9" fill="#cbd5e1">${p.acc}%</text>`).join("")}
                     </svg>
                 `;
             }
@@ -3117,16 +3548,19 @@ ${tr}`;
             document.getElementById("vocabCountBadge").textContent = `${store.vocab.length} voci`;
             document.getElementById("vocabList").innerHTML = store.vocab.length === 0
                 ? `<p class="text-xs text-slate-500">Nessun vocabolo salvato.</p>`
-                : store.vocab.slice(0, 30).map(v => `
-                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                : store.vocab.slice(0, 40).map(v => `
+                    <div class="bg-[#0b0e14] border border-white/[0.08] rounded-xl p-3 flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <span class="text-xs font-bold text-white">${escapeHtml(v.term)}</span>
-                            <span class="text-[10px] font-mono text-rose-400 ml-1">${escapeHtml(v.ipa || "")}</span>
-                            <p class="text-[11px] text-slate-400">${escapeHtml(v.meaning_it)}</p>
+                            <div class="flex flex-wrap items-baseline gap-1.5">
+                                <span class="text-xs font-semibold text-white">${escapeHtml(v.term)}</span>
+                                ${v.level ? `<span class="font-mono-code text-[10px] text-[#e5be7a]">${escapeHtml(v.level)}</span>` : ""}
+                                <span class="font-mono-code text-[10px] text-rose-300">${escapeHtml(v.ipa || "")}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(v.meaning_it)}</p>
                         </div>
                         <div class="flex gap-1 shrink-0">
-                            <button onclick="speakEncoded('${encodeAttr(v.term)}', 1.0)" class="w-9 h-9 rounded-lg bg-slate-800 text-xs">🔊</button>
-                            <button onclick="openCoachEncoded('${encodeAttr(v.term)}','${encodeAttr(v.ipa || "")}','Ripeti con accento UK.')" class="w-9 h-9 rounded-lg bg-rose-600 text-xs">🎯</button>
+                            <button onclick="speakEncoded('${encodeAttr(v.term)}', 1.0)" class="w-9 h-9 rounded-lg bg-[#1b2334] text-xs">🔊</button>
+                            <button onclick="openCoachEncoded('${encodeAttr(v.term)}','${encodeAttr(v.ipa || "")}','Ripeti con accento UK.')" class="w-9 h-9 rounded-lg bg-[#c81e45] text-white text-xs">🎯</button>
                         </div>
                     </div>
                 `).join("");
@@ -3135,12 +3569,12 @@ ${tr}`;
             document.getElementById("lessonHistoryList").innerHTML = store.lessons.length === 0
                 ? `<p class="text-xs text-slate-500">Nessuna lezione completata.</p>`
                 : store.lessons.map(l => `
-                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div class="bg-[#0b0e14] border border-white/[0.08] rounded-xl p-3 flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="text-xs font-bold text-white truncate">${escapeHtml(l.date)} • ${escapeHtml(l.scenario)}</p>
-                            <p class="text-[11px] text-slate-400">${escapeHtml(l.level)} • ${l.turns} turni</p>
+                            <p class="text-xs font-semibold text-white truncate">${escapeHtml(l.date)} · ${escapeHtml(l.scenario)}</p>
+                            <p class="text-[11px] text-slate-400">${escapeHtml(l.level)} · ${l.turns} turni${l.newVocabCount ? ` · ${l.newVocabCount} vocaboli` : ""}</p>
                         </div>
-                        <span class="text-xs font-extrabold text-emerald-400 shrink-0">${l.accuracy}%</span>
+                        <span class="font-mono-code text-xs font-semibold text-emerald-400 shrink-0">${l.accuracy}%</span>
                     </div>
                 `).join("");
         }
@@ -3228,9 +3662,17 @@ ${tr}`;
                 state.micAutoSend = !!micAutoCb.checked;
             }
             saveStore(store);
+            if (key) {
+                if (!store.eloiseDesignedVoiceId || store.eloiseDesignedVoiceVersion !== ELOISE_VOICE_DESIGN_VERSION) {
+                    ensureEloiseActressVoice(key);
+                }
+                if (!store.arthurDesignedVoiceId || store.arthurDesignedVoiceVersion !== ARTHUR_VOICE_DESIGN_VERSION) {
+                    ensureArthurActorVoice(key);
+                }
+            }
             closeSettingsModal();
             const micLabel = state.micEngine === "ai" ? "AI Audio" : `Browser ${state.micLang}`;
-            showToast(`Impostazioni salvate (${state.aiModel} • Mic: ${micLabel})`, "success");
+            showToast(`Impostazioni salvate (${state.aiModel} · Mic: ${micLabel})`, "success");
         }
 
         function testSelectedVoice() {
@@ -3323,9 +3765,14 @@ ${tr}`;
         // ============================================================
         let deferredPwaPrompt = null;
         let pwaInstalled = false;
+        let pwaSwState = "verifica...";
 
         function isRunningStandalone() {
             return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        }
+
+        function isInIframe() {
+            try { return window.self !== window.top; } catch (_) { return true; }
         }
 
         function isIosBrowser() {
@@ -3334,35 +3781,42 @@ ${tr}`;
 
         function updatePwaInstallUI() {
             pwaInstalled = isRunningStandalone();
+            const inFrame = isInIframe();
             const headerBtn = document.getElementById("pwaInstallHeaderBtn");
             const settingsBtn = document.getElementById("pwaInstallSettingsBtn");
             const statusText = document.getElementById("pwaInstallStatusText");
+            const diagEl = document.getElementById("pwaDiagBadge");
 
             if (pwaInstalled) {
                 if (headerBtn) { headerBtn.classList.add("hidden"); headerBtn.classList.remove("flex"); }
                 if (settingsBtn) settingsBtn.classList.add("hidden");
                 if (statusText) statusText.textContent = "✅ App già installata e in esecuzione a schermo intero.";
+                if (diagEl) diagEl.textContent = "Stato PWA: modalità app attiva (standalone).";
                 return;
             }
 
-            const canShowHeader = !!deferredPwaPrompt || isIosBrowser();
             if (headerBtn) {
-                if (canShowHeader) {
-                    headerBtn.classList.remove("hidden");
-                    headerBtn.classList.add("flex");
-                } else {
-                    headerBtn.classList.add("hidden");
-                    headerBtn.classList.remove("flex");
-                }
+                headerBtn.classList.remove("hidden");
+                headerBtn.classList.add("flex");
             }
             if (settingsBtn) {
                 settingsBtn.classList.remove("hidden");
                 settingsBtn.textContent = deferredPwaPrompt ? "Installa ora" : "Come installare";
             }
             if (statusText) {
-                statusText.textContent = deferredPwaPrompt
-                    ? "Pronta per l'installazione diretta su Chrome come app!"
-                    : "Apri da Chrome o Safari per aggiungerla alla schermata Home come app.";
+                if (inFrame) {
+                    statusText.textContent = "Sei nell'anteprima AI Studio: per installare apri il link GitHub Pages direttamente in Chrome.";
+                } else if (deferredPwaPrompt) {
+                    statusText.textContent = "✅ Pronta per l'installazione diretta su Chrome come app!";
+                } else {
+                    statusText.textContent = "Tocca «Come installare» o usa il menu ⋮ di Chrome → Aggiungi a schermata Home → Installa.";
+                }
+            }
+            if (diagEl) {
+                const proto = window.location.protocol === "https:" ? "HTTPS OK" : window.location.protocol;
+                const promptState = deferredPwaPrompt ? "Prompt Chrome pronto" : (inFrame ? "Bloccato in iframe" : "Usa menu ⋮ Chrome");
+                diagEl.textContent = `Diagnostica: ${proto} • SW: ${pwaSwState} • ${promptState}`;
+                diagEl.className = `text-[10px] ${deferredPwaPrompt ? "text-emerald-400" : (inFrame ? "text-amber-300" : "text-slate-400")}`;
             }
         }
 
@@ -3393,7 +3847,12 @@ ${tr}`;
         function openPwaInstallModal() {
             const body = document.getElementById("pwaInstallGuideBody");
             if (body) {
-                if (isIosBrowser()) {
+                if (isInIframe()) {
+                    body.innerHTML = `
+                        <p class="text-amber-300 font-semibold">⚠️ Chrome non permette di installare app dentro il riquadro di anteprima.</p>
+                        <p>Apri il tuo link <strong>GitHub Pages</strong> direttamente in una nuova scheda di Chrome, ricarica una volta e poi tocca <strong>📲 Installa</strong>.</p>
+                    `;
+                } else if (isIosBrowser()) {
                     body.innerHTML = `
                         <p>Su <strong>iPhone / iPad (Safari)</strong>:</p>
                         <p>1. Tocca l'icona <strong>Condividi</strong> nella barra in basso.</p>
@@ -3402,9 +3861,9 @@ ${tr}`;
                 } else {
                     body.innerHTML = `
                         <p>Su <strong>Chrome Android</strong>:</p>
-                        <p>1. Tocca il menu <strong>⋮</strong> in alto a destra su Chrome.</p>
-                        <p>2. Tocca <strong>Installa app</strong> oppure <strong>Aggiungi a schermata Home</strong>.</p>
-                        <p class="pt-1 border-t border-slate-800">Su <strong>Chrome Computer</strong>: clicca l'icona <strong>Installa</strong> nella barra degli indirizzi in alto a destra.</p>
+                        <p>1. Assicurati di aver aperto il link <strong>GitHub Pages</strong> (non in navigazione in incognito) e ricarica la pagina una volta.</p>
+                        <p>2. Tocca <strong>⋮</strong> in alto a destra → <strong>Aggiungi a schermata Home</strong> → scegli <strong>Installa</strong> (o <strong>Installa app</strong>).</p>
+                        <p class="pt-2 border-t border-slate-800">Su <strong>Chrome PC</strong>: clicca <strong>⋮</strong> → <strong>Trasmetti, salva e condividi</strong> → <strong>Installa pagina come app</strong> (o l'icona nella barra indirizzi).</p>
                     `;
                 }
             }
@@ -3452,9 +3911,23 @@ ${tr}`;
             updatePwaInstallUI();
             updateOfflineIndicator();
             if ("serviceWorker" in navigator) {
-                navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch((err) => {
-                    console.warn("Registrazione Service Worker non attiva:", err?.message || err);
+                navigator.serviceWorker.addEventListener("controllerchange", () => {
+                    pwaSwState = "attivo";
+                    updatePwaInstallUI();
                 });
+                navigator.serviceWorker.register("./sw.js", { scope: "./" })
+                    .then((reg) => {
+                        pwaSwState = navigator.serviceWorker.controller ? "attivo" : (reg.active ? "installato (ricarica)" : "in attivazione");
+                        updatePwaInstallUI();
+                    })
+                    .catch((err) => {
+                        pwaSwState = "errore (" + String(err?.message || err).slice(0, 35) + ")";
+                        updatePwaInstallUI();
+                        console.warn("Registrazione Service Worker non attiva:", err?.message || err);
+                    });
+            } else {
+                pwaSwState = "non supportato";
+                updatePwaInstallUI();
             }
         });
     </script>
