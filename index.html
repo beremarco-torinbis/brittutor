@@ -664,7 +664,7 @@
                     { value: "Kore", label: "Kore" },
                     { value: "Zephyr", label: "Zephyr" }
                 ],
-                ttsStyle: "Warm, natural British female stage actress from London in her mid-30s. Soft mellow low-mezzo timbre, authentic BBC Radio 4 Received Pronunciation, calm unhurried cadence, close studio warmth.",
+                ttsStyle: "Warm, graceful, natural British female tutor from London in her early 30s. Clear, expressive, unmistakably feminine voice with authentic BBC Received Pronunciation British accent, gentle warmth, and lively natural intonation.",
                 prefs: ["google uk english female", "en-gb-x-gba", "en-gb-x-gbc", "en-gb-x-gbg", "en-gb-x-fis", "female", "sonia", "libby", "kate", "serena", "hazel", "martha", "emma", "amy", "charlotte", "gba", "gbc", "gbg"],
                 greeting: "Hello! Lovely to meet you. I'm Eloise, your British English tutor. We can chat about cinema, current affairs, literature, politics, or everyday life as we build your English from B1 to C1. Tap a topic above or tell me what's on your mind today!",
                 greetingIt: "Ciao! Piacere di conoscerti. Sono Eloise, la tua tutor di inglese britannico. Possiamo parlare di cinema, attualità, letteratura, politica o vita quotidiana per portarti dal B1 al C1. Scegli uno spunto qui sopra o dimmi di cosa ti va di parlare oggi!"
@@ -879,6 +879,11 @@
                 store.eloiseActressMigrated = true;
                 storeChanged = true;
             }
+            if (store.eloiseDesignedVoiceId || store.eloiseDesignedVoiceVersion) {
+                store.eloiseDesignedVoiceId = "";
+                store.eloiseDesignedVoiceVersion = 0;
+                storeChanged = true;
+            }
             if (storeChanged) saveStore(store);
             state.aiModel = VALID_MODELS.includes(store.aiModel) ? store.aiModel : GEMINI_MODEL;
             state.ttsEngine = VALID_TTS_ENGINES.includes(store.ttsEngine) ? store.ttsEngine : "ai";
@@ -908,9 +913,6 @@
             const bootKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
             if (bootKey && (!store.ukAiVoicesFetched || store.ukAiVoices.length === 0)) {
                 fetchBritishAiVoices(bootKey, false);
-            }
-            if (bootKey && state.tutor === "eloise" && (!store.eloiseDesignedVoiceId || store.eloiseDesignedVoiceVersion !== ELOISE_VOICE_DESIGN_VERSION)) {
-                ensureEloiseActressVoice(bootKey);
             }
             if (bootKey && state.tutor === "arthur" && (!store.arthurDesignedVoiceId || store.arthurDesignedVoiceVersion !== ARTHUR_VOICE_DESIGN_VERSION)) {
                 ensureArthurActorVoice(bootKey);
@@ -981,9 +983,7 @@
             }
 
             const k = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
-            if (id === "eloise" && k && (!store.eloiseDesignedVoiceId || store.eloiseDesignedVoiceVersion !== ELOISE_VOICE_DESIGN_VERSION)) {
-                ensureEloiseActressVoice(k);
-            } else if (id === "arthur" && k && (!store.arthurDesignedVoiceId || store.arthurDesignedVoiceVersion !== ARTHUR_VOICE_DESIGN_VERSION)) {
+            if (id === "arthur" && k && (!store.arthurDesignedVoiceId || store.arthurDesignedVoiceVersion !== ARTHUR_VOICE_DESIGN_VERSION)) {
                 ensureArthurActorVoice(k);
             }
 
@@ -1077,11 +1077,17 @@
 
         function scoreBritishActorVoice(v, targetGender) {
             const g = String(v.gender || "").toLowerCase();
-            if (targetGender && g && g !== targetGender) return -100;
+            const blob = `${v.id || ""} ${v.display_name || ""} ${v.accent || ""} ${v.pitch || ""} ${v.persona || ""} ${v.context || ""} ${v.description || ""}`.toLowerCase();
+            if (targetGender === "female") {
+                if (g && !g.includes("female")) return -100;
+                if (!g && /\b(male|man|baritone|tenor|bass|gentleman|actor|boy)\b/.test(blob)) return -100;
+            } else if (targetGender === "male") {
+                if (g && (g.includes("female") || !g.includes("male"))) return -100;
+                if (!g && /\b(female|woman|soprano|mezzo|actress|lady|girl)\b/.test(blob)) return -100;
+            }
             let score = 0;
             const pitch = String(v.pitch || "").toLowerCase();
-            const blob = `${v.id || ""} ${v.display_name || ""} ${v.accent || ""} ${v.pitch || ""} ${v.persona || ""} ${v.context || ""} ${v.description || ""}`.toLowerCase();
-            if (g === targetGender) score += 20;
+            if ((targetGender === "female" && g.includes("female")) || (targetGender === "male" && g.includes("male") && !g.includes("female"))) score += 20;
             if (/british|en-gb|london|rp|received pronunciation|bbc|england|oxford/.test(blob)) score += 10;
             if (/\b(rp|received pronunciation|london|oxford|bbc|southern|classic british|british rp)\b/.test(blob)) score += 6;
             if (targetGender === "male") {
@@ -1090,11 +1096,11 @@
                 if (/warm|natural|conversational|friendly|charming|velvet|smooth|expressive|intimate|gentle|cultured|mature|baritone|rich|gentleman/.test(blob)) score += 9;
                 if (/\b(announcer|broadcaster|trailer|promo|commercial|corporate|stern|stiff|formal|harsh|raspy|metallic|synthetic|robotic|assistant|ivr)\b/.test(blob)) score -= 8;
             } else {
-                if (pitch === "low") score += 6;
-                else if (pitch === "medium") score += 5;
-                else if (pitch === "high") score -= 6;
-                if (/velvet|silky|warm|mellow|soft|smooth|rich|gentle|intimate|natural|calm|soothing|mature|refined|elegant|cultured|graceful|charming|theatrical/.test(blob)) score += 8;
-                if (/\b(bright|crisp|sharp|high|metallic|tinny|sibilant|energetic|upbeat|perky|assistant|chipper)\b/.test(blob)) score -= 6;
+                if (pitch === "medium") score += 8;
+                else if (pitch === "low") score += 2;
+                else if (pitch === "high") score -= 3;
+                if (/warm|natural|friendly|graceful|charming|smooth|clear|elegant|cultured|soft|gentle|conversational|refined|pleasant|expressive/.test(blob)) score += 8;
+                if (/\b(harsh|metallic|tinny|sibilant|robotic|synthetic|deep|baritone|masculine|assistant|ivr)\b/.test(blob)) score -= 7;
             }
             if (/audiobook|narration|narrator|story|storyteller|drama|theatre|theater|stage|film|cinema|actor|actress|acting|dialogue|conversational/.test(blob)) score += 7;
             if (/educat|tutor|host/.test(blob)) score += 2;
@@ -1339,13 +1345,11 @@
             const summary = document.getElementById("autoVoicePairSummary");
             if (!summary) return;
             const pair = pickHarmoniousVoicePair(store);
-            const eloiseLabel = (store.eloiseDesignedVoiceId && store.eloiseDesignedVoiceVersion === ELOISE_VOICE_DESIGN_VERSION)
-                ? "Attrice UK Studio Calda"
-                : pair.eloise.label;
+            const eloiseLabel = pair.eloise.label || TUTORS.eloise.ttsVoice;
             const arthurLabel = (store.arthurDesignedVoiceId && store.arthurDesignedVoiceVersion === ARTHUR_VOICE_DESIGN_VERSION)
                 ? "Attore UK Studio"
                 : pair.arthur.label;
-            summary.textContent = `Coppia UK attiva automaticamente: Eloise (${eloiseLabel}) & Arthur (${arthurLabel}) — timbro caldo, London RP.`;
+            summary.textContent = `Coppia UK attiva automaticamente: Eloise (${eloiseLabel} · femminile) & Arthur (${arthurLabel} · maschile) — London RP.`;
         }
 
         function extractAudioFromInteraction(data) {
@@ -1428,18 +1432,19 @@
             populateAiVoiceOptions(state.tutor, store);
         }
 
-        function speakWithBrowserTts(text, rate, reqId) {
+        function speakWithBrowserTts(text, rate, reqId, tutorId = null) {
             if (reqId !== ttsRequestId) return;
             if (!("speechSynthesis" in window) || !text) return;
 
+            const activeTutor = (tutorId && TUTORS[tutorId]) ? tutorId : state.tutor;
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = "en-GB";
             utter.rate = Math.min(2.0, Math.max(0.5, rate || 1.0));
 
             const store = loadStore();
-            const vObj = resolveTutorVoice(state.tutor, store).voice;
+            const vObj = resolveTutorVoice(activeTutor, store).voice;
             if (vObj) utter.voice = vObj;
-            utter.pitch = getPitchForTutor(state.tutor, vObj, store);
+            utter.pitch = getPitchForTutor(activeTutor, vObj, store);
 
             utter.onstart = () => {
                 if (reqId !== ttsRequestId) return;
@@ -1558,30 +1563,30 @@
             const tutorCfg = TUTORS[tutorId] || TUTORS.eloise;
             const store = loadStore();
 
-            // Avvia in background eventuali lookup/Voice Design senza MAI bloccare l'audio corrente!
+            // Avvia in background eventuali lookup/Voice Design (solo Arthur) senza MAI bloccare l'audio corrente!
             if (!overrideVoice) {
                 if (!store.ukAiVoicesFetched || store.ukAiVoices.length === 0) {
                     fetchBritishAiVoices(apiKey, false);
                 }
                 if (tutorId === "arthur" && (!store.arthurDesignedVoiceId || store.arthurDesignedVoiceVersion !== ARTHUR_VOICE_DESIGN_VERSION)) {
                     ensureArthurActorVoice(apiKey);
-                } else if (tutorId !== "arthur" && (!store.eloiseDesignedVoiceId || store.eloiseDesignedVoiceVersion !== ELOISE_VOICE_DESIGN_VERSION)) {
-                    ensureEloiseActressVoice(apiKey);
                 }
             }
 
-            const designedVoice = !overrideVoice
-                ? (tutorId === "arthur"
-                    ? (store.arthurDesignedVoiceVersion === ARTHUR_VOICE_DESIGN_VERSION ? store.arthurDesignedVoiceId : "")
-                    : (store.eloiseDesignedVoiceVersion === ELOISE_VOICE_DESIGN_VERSION ? store.eloiseDesignedVoiceId : ""))
+            // Arthur usa la sua voce attore dedicata (perfetta); Eloise usa la sua voce femminile originale (Kore / voce UK femminile dedicata)
+            const designedVoice = (!overrideVoice && tutorId === "arthur" && store.arthurDesignedVoiceVersion === ARTHUR_VOICE_DESIGN_VERSION)
+                ? store.arthurDesignedVoiceId
                 : "";
-            const designedLabel = tutorId === "arthur" ? "Arthur Attore UK" : "Eloise Attrice UK";
-            const standardVoice = tutorCfg.ttsVoice; // "Kore" per Eloise, "Fenrir" per Arthur
-            const prebuiltVoice = overrideVoice || getSelectedAiVoiceForTutor(tutorId, store) || standardVoice;
+            const designedLabel = "Arthur Attore UK";
+            const standardVoice = tutorCfg.ttsVoice; // "Kore" per Eloise, "Charon" per Arthur
+            let prebuiltVoice = overrideVoice || getSelectedAiVoiceForTutor(tutorId, store) || standardVoice;
+            if (tutorId === "eloise" && (prebuiltVoice === TUTORS.arthur.ttsVoice || prebuiltVoice === store.arthurDesignedVoiceId || prebuiltVoice === "Fenrir" || prebuiltVoice === "Charon")) {
+                prebuiltVoice = TUTORS.eloise.ttsVoice; // Garantisce sempre una voce femminile distinta da Arthur
+            }
             const primaryVoice = designedVoice || prebuiltVoice;
             const cacheKey = `${tutorId}|${primaryVoice}|${text}`;
             let audioObj = ttsAudioCache.get(cacheKey);
-            let usedModel = audioObj ? (audioObj.model || GEMINI_TTS_MODEL) : GEMINI_TTS_MODEL;
+            let usedModel = audioObj ? (audioObj.model || GEMINI_TTS_PRO_MODEL) : GEMINI_TTS_PRO_MODEL;
             let usedVoiceLabel = (audioObj && audioObj.voiceLabel) ? audioObj.voiceLabel : (designedVoice ? designedLabel : primaryVoice);
 
             if (!audioObj) {
@@ -1625,19 +1630,20 @@
                     attempts.push({ payload: buildPayload(model, voiceName, withStyle), label, ...meta });
                 };
 
-                // 1. Se la voce attore dedicata è già pronta in cache locale, usala subito con il modello flagship espressivo
+                // 1. Arthur: voce attore UK dedicata (se pronta) -> flagship flash-tts -> fallback lite-tts
                 if (designedVoice) {
                     pushAttempt(GEMINI_TTS_PRO_MODEL, designedVoice, designedLabel, true, { isDesigned: true, designedTutor: tutorId });
                 }
-                // 2. Per Arthur usa SEMPRE prima il modello flagship espressivo (gemini-3.8-flash-tts) per evitare timbri meccanici da lite-tts
                 if (tutorId === "arthur") {
                     pushAttempt(GEMINI_TTS_PRO_MODEL, prebuiltVoice, prebuiltVoice, true, { isCatalog: prebuiltVoice !== standardVoice });
                     pushAttempt(GEMINI_TTS_PRO_MODEL, standardVoice, standardVoice, true, {});
                     pushAttempt(GEMINI_TTS_MODEL, standardVoice, standardVoice, true, {});
                     pushAttempt(GEMINI_TTS_MODEL, standardVoice, standardVoice, false, {});
                 } else {
-                    pushAttempt(GEMINI_TTS_MODEL, prebuiltVoice, prebuiltVoice, true, { isCatalog: prebuiltVoice !== standardVoice });
+                    // 2. Eloise: voce femminile britannica originale (Kore / UK femminile) sul modello flagship espressivo
+                    pushAttempt(GEMINI_TTS_PRO_MODEL, prebuiltVoice, prebuiltVoice, true, { isCatalog: prebuiltVoice !== standardVoice });
                     pushAttempt(GEMINI_TTS_PRO_MODEL, standardVoice, standardVoice, true, {});
+                    pushAttempt(GEMINI_TTS_MODEL, standardVoice, standardVoice, true, {});
                     pushAttempt(GEMINI_TTS_MODEL, standardVoice, standardVoice, false, {});
                 }
 
@@ -1715,13 +1721,13 @@
                     console.warn("TTS AI fallback a browser:", reason);
                     updateTtsStatusUI(`⚠️ Fallback browser (${String(reason).slice(0, 70)})`, true);
                     showToast(`Voce AI non attiva (${String(reason).slice(0, 45)}): uso voce browser`, "info");
-                    speakWithBrowserTts(text, rate, reqId);
+                    speakWithBrowserTts(text, rate, reqId, targetTutor);
                 });
                 return;
             }
 
             updateTtsStatusUI("ℹ️ Voce Browser attiva", false);
-            speakWithBrowserTts(text, rate, reqId);
+            speakWithBrowserTts(text, rate, reqId, targetTutor);
         }
 
         function setAvatarState(mode) {
@@ -3096,7 +3102,7 @@ Frase: "${userText}"`;
 
         function speakByMsgIndex(idx, rate) {
             const m = state.messages[idx];
-            if (m) speakText(m.text, rate, { tutorId: m.tutorId || state.tutor });
+            if (m) speakText(m.text, rate, { tutorId: state.tutor });
         }
 
         function buildAnalysisHtml(item, openDefault) {
@@ -3845,9 +3851,6 @@ ${tr}`;
             }
             saveStore(store);
             if (key) {
-                if (!store.eloiseDesignedVoiceId || store.eloiseDesignedVoiceVersion !== ELOISE_VOICE_DESIGN_VERSION) {
-                    ensureEloiseActressVoice(key);
-                }
                 if (!store.arthurDesignedVoiceId || store.arthurDesignedVoiceVersion !== ARTHUR_VOICE_DESIGN_VERSION) {
                     ensureArthurActorVoice(key);
                 }
