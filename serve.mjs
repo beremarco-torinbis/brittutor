@@ -13,6 +13,7 @@ const MIME_TYPES = {
   ".mjs": "application/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -41,7 +42,9 @@ const server = http.createServer((req, res) => {
   }
 
   const ext = path.extname(filePath).toLowerCase();
+  const baseName = path.basename(filePath);
   const contentType = MIME_TYPES[ext] || "application/octet-stream";
+  const noStore = ext === ".html" || ext === ".webmanifest" || baseName === "sw.js";
 
   fs.readFile(filePath, (err, content) => {
     if (err) {
@@ -51,7 +54,7 @@ const server = http.createServer((req, res) => {
     }
     res.writeHead(200, {
       "Content-Type": contentType,
-      "Cache-Control": ext === ".html" ? "no-store" : "public, max-age=3600",
+      "Cache-Control": noStore ? "no-store" : "public, max-age=3600",
     });
     res.end(content);
   });

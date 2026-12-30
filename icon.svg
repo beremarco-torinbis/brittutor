@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#e11d48"/>
+    </linearGradient>
+    <clipPath id="badgeClip">
+      <circle cx="256" cy="256" r="154"/>
+    </clipPath>
+  </defs>
+
+  <!-- Rounded app tile -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+
+  <!-- Subtle outer accent ring -->
+  <circle cx="256" cy="256" r="184" fill="none" stroke="url(#ringGrad)" stroke-width="14" opacity="0.95"/>
+  <circle cx="256" cy="256" r="166" fill="#0f172a"/>
+
+  <!-- Stylized crisp Union Jack inside circular crest -->
+  <g clip-path="url(#badgeClip)">
+    <rect x="96" y="96" width="320" height="320" fill="#1d3b72"/>
+    <!-- White diagonal saltire -->
+    <path d="M96 96 L416 416 M416 96 L96 416" stroke="#ffffff" stroke-width="58"/>
+    <!-- Red diagonal saltire -->
+    <path d="M96 96 L416 416 M416 96 L96 416" stroke="#e11d48" stroke-width="24"/>
+    <!-- White St George's cross -->
+    <path d="M256 96 V416 M96 256 H416" stroke="#ffffff" stroke-width="86"/>
+    <!-- Red St George's cross -->
+    <path d="M256 96 V416 M96 256 H416" stroke="#e11d48" stroke-width="50"/>
+  </g>
+
+  <!-- Small studio microphone badge at bottom-right -->
+  <circle cx="372" cy="372" r="54" fill="#0f172a" stroke="#e11d48" stroke-width="8"/>
+  <rect x="357" y="340" width="30" height="44" rx="15" fill="#f8fafc"/>
+  <path d="M346 370 C346 388 358 398 372 398 C386 398 398 388 398 370" fill="none" stroke="#f8fafc" stroke-width="7" stroke-linecap="round"/>
+  <path d="M372 398 V410 M358 410 H386" fill="none" stroke="#f8fafc" stroke-width="7" stroke-linecap="round"/>
+</svg>

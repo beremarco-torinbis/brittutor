@@ -5,15 +5,20 @@
     <!-- Ottimizzazione Viewport & Tastiera Virtuale Chrome Android -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
     
-    <!-- Meta Tag PWA per installazione su Schermata Home -->
+    <!-- Meta Tag PWA per installazione da Chrome / Safari -->
+    <meta name="description" content="Tutor personale di inglese britannico (en-GB) da B1 a C1 con voci attoriali UK, microfono AI e correzioni grammaticali.">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BritTutor">
     <meta name="theme-color" content="#0f172a">
     <title>BritTutor AI</title>
 
-    <!-- Icona SVG inline per Favicon e Schermata Home -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230f172a'/%3E%3Ccircle cx='50' cy='50' r='36' fill='%23e11d48' opacity='0.2'/%3E%3Ctext x='50' y='64' font-size='48' text-anchor='middle'%3E🇬🇧%3C/text%3E%3C/svg%3E">
+    <!-- Web App Manifest & Icone PWA (percorsi relativi compatibili con GitHub Pages) -->
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -107,12 +112,15 @@
                 </div>
             </div>
 
-            <!-- Toggle Eloise / Arthur + Ingranaggio Impostazioni -->
+            <!-- Toggle Eloise / Arthur + Installa App + Ingranaggio Impostazioni -->
             <div class="flex items-center gap-1.5 shrink-0">
                 <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800">
                     <button id="btnEloise" onclick="selectTutor('eloise')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-rose-600 text-white min-h-[34px]">Eloise</button>
                     <button id="btnArthur" onclick="selectTutor('arthur')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition min-h-[34px]">Arthur</button>
                 </div>
+                <button id="pwaInstallHeaderBtn" type="button" onclick="triggerPwaInstall()" aria-label="Installa BritTutor come App" title="Installa come App" class="hidden h-10 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold items-center justify-center gap-1 transition shadow-sm">
+                    <span>📲</span><span class="hidden sm:inline">Installa</span>
+                </button>
                 <button onclick="openSettingsModal()" aria-label="Impostazioni" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-base transition">
                     ⚙️
                 </button>
@@ -456,6 +464,19 @@
                         <span class="text-[11px] text-slate-300">Invia automaticamente dopo la trascrizione (disattivato = puoi controllare e modificare il testo)</span>
                     </label>
                 </div>
+
+                <!-- Installa come App (PWA Chrome / Safari) -->
+                <div id="pwaInstallSettingsBox" class="pt-2 border-t border-slate-800">
+                    <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-bold text-slate-200">📲 App su Schermata Home</p>
+                            <p id="pwaInstallStatusText" class="text-[11px] text-slate-400">Installa BritTutor da Chrome come app a schermo intero.</p>
+                        </div>
+                        <button id="pwaInstallSettingsBtn" type="button" onclick="triggerPwaInstall()" class="shrink-0 px-3 py-2 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                            Installa
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
@@ -515,6 +536,24 @@
                 <button id="confirmOkBtn" class="px-4 py-2 min-h-[40px] rounded-xl bg-rose-600 text-xs font-bold text-white">Conferma</button>
             </div>
         </div>
+    </div>
+
+    <!-- ==================== MODAL GUIDA INSTALLAZIONE APP ==================== -->
+    <div id="pwaInstallModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">📲 Installa BritTutor AI</h3>
+                <button type="button" onclick="closePwaInstallModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+            </div>
+            <div id="pwaInstallGuideBody" class="text-xs text-slate-300 space-y-2 leading-relaxed"></div>
+            <button type="button" onclick="closePwaInstallModal()" class="w-full py-2.5 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Ho capito</button>
+        </div>
+    </div>
+
+    <!-- Indicatore Offline PWA -->
+    <div id="offlineBanner" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-40 items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white shadow-xl">
+        <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+        <span>Modalità Offline — Archivio e chat salvati restano disponibili.</span>
     </div>
 
     <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
@@ -3278,6 +3317,146 @@ ${tr}`;
         function encodeAttr(str) {
             return encodeURIComponent(str === null || str === undefined ? "" : String(str)).replace(/'/g, "%27");
         }
+
+        // ============================================================
+        // 11. PWA: SERVICE WORKER, INSTALLAZIONE CHROME/IOS & OFFLINE
+        // ============================================================
+        let deferredPwaPrompt = null;
+        let pwaInstalled = false;
+
+        function isRunningStandalone() {
+            return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        }
+
+        function isIosBrowser() {
+            return /iphone|ipad|ipod/.test((window.navigator.userAgent || "").toLowerCase());
+        }
+
+        function updatePwaInstallUI() {
+            pwaInstalled = isRunningStandalone();
+            const headerBtn = document.getElementById("pwaInstallHeaderBtn");
+            const settingsBtn = document.getElementById("pwaInstallSettingsBtn");
+            const statusText = document.getElementById("pwaInstallStatusText");
+
+            if (pwaInstalled) {
+                if (headerBtn) { headerBtn.classList.add("hidden"); headerBtn.classList.remove("flex"); }
+                if (settingsBtn) settingsBtn.classList.add("hidden");
+                if (statusText) statusText.textContent = "✅ App già installata e in esecuzione a schermo intero.";
+                return;
+            }
+
+            const canShowHeader = !!deferredPwaPrompt || isIosBrowser();
+            if (headerBtn) {
+                if (canShowHeader) {
+                    headerBtn.classList.remove("hidden");
+                    headerBtn.classList.add("flex");
+                } else {
+                    headerBtn.classList.add("hidden");
+                    headerBtn.classList.remove("flex");
+                }
+            }
+            if (settingsBtn) {
+                settingsBtn.classList.remove("hidden");
+                settingsBtn.textContent = deferredPwaPrompt ? "Installa ora" : "Come installare";
+            }
+            if (statusText) {
+                statusText.textContent = deferredPwaPrompt
+                    ? "Pronta per l'installazione diretta su Chrome come app!"
+                    : "Apri da Chrome o Safari per aggiungerla alla schermata Home come app.";
+            }
+        }
+
+        async function triggerPwaInstall() {
+            if (pwaInstalled) {
+                showToast("BritTutor è già installata come app!", "success");
+                return;
+            }
+            if (deferredPwaPrompt) {
+                try {
+                    deferredPwaPrompt.prompt();
+                    const choice = await deferredPwaPrompt.userChoice;
+                    if (choice && choice.outcome === "accepted") {
+                        deferredPwaPrompt = null;
+                        pwaInstalled = true;
+                        updatePwaInstallUI();
+                        showToast("BritTutor AI installata come app!", "success");
+                    }
+                } catch (e) {
+                    console.warn("Errore prompt installazione PWA:", e);
+                    openPwaInstallModal();
+                }
+                return;
+            }
+            openPwaInstallModal();
+        }
+
+        function openPwaInstallModal() {
+            const body = document.getElementById("pwaInstallGuideBody");
+            if (body) {
+                if (isIosBrowser()) {
+                    body.innerHTML = `
+                        <p>Su <strong>iPhone / iPad (Safari)</strong>:</p>
+                        <p>1. Tocca l'icona <strong>Condividi</strong> nella barra in basso.</p>
+                        <p>2. Scorri e seleziona <strong>Aggiungi alla schermata Home</strong>, poi tocca <strong>Aggiungi</strong>.</p>
+                    `;
+                } else {
+                    body.innerHTML = `
+                        <p>Su <strong>Chrome Android</strong>:</p>
+                        <p>1. Tocca il menu <strong>⋮</strong> in alto a destra su Chrome.</p>
+                        <p>2. Tocca <strong>Installa app</strong> oppure <strong>Aggiungi a schermata Home</strong>.</p>
+                        <p class="pt-1 border-t border-slate-800">Su <strong>Chrome Computer</strong>: clicca l'icona <strong>Installa</strong> nella barra degli indirizzi in alto a destra.</p>
+                    `;
+                }
+            }
+            const m = document.getElementById("pwaInstallModal");
+            if (m) { m.classList.remove("hidden"); m.classList.add("flex"); }
+        }
+
+        function closePwaInstallModal() {
+            const m = document.getElementById("pwaInstallModal");
+            if (m) { m.classList.add("hidden"); m.classList.remove("flex"); }
+        }
+
+        function updateOfflineIndicator() {
+            const banner = document.getElementById("offlineBanner");
+            if (!banner) return;
+            if (navigator.onLine) {
+                banner.classList.add("hidden");
+                banner.classList.remove("flex");
+            } else {
+                banner.classList.remove("hidden");
+                banner.classList.add("flex");
+            }
+        }
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            deferredPwaPrompt = e;
+            updatePwaInstallUI();
+        });
+
+        window.addEventListener("appinstalled", () => {
+            deferredPwaPrompt = null;
+            pwaInstalled = true;
+            updatePwaInstallUI();
+            showToast("BritTutor AI aggiunta alle tue app!", "success");
+        });
+
+        window.addEventListener("online", () => {
+            updateOfflineIndicator();
+            showToast("Connessione ripristinata!", "success");
+        });
+        window.addEventListener("offline", updateOfflineIndicator);
+
+        window.addEventListener("load", () => {
+            updatePwaInstallUI();
+            updateOfflineIndicator();
+            if ("serviceWorker" in navigator) {
+                navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch((err) => {
+                    console.warn("Registrazione Service Worker non attiva:", err?.message || err);
+                });
+            }
+        });
     </script>
 </body>
 </html>
