@@ -743,7 +743,7 @@
         // 1. SBLOCCO AUDIO PER CHROME ANDROID / SAFARI (AUTOPLAY POLICY)
         // ============================================================
         function unlockAudioForAndroid() {
-            // 1) Crea e risveglia Web Audio Context a ogni gesto utente
+            // 1) Crea, risveglia e sblocca Web Audio Context con un buffer silenzioso da 1 frame
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (AudioCtx) {
@@ -752,24 +752,33 @@
                         const rp = tutorAudioCtx.resume();
                         if (rp && typeof rp.catch === "function") rp.catch(() => {});
                     }
+                    if (!tutorAudioCtx._unlocked) {
+                        const buf = tutorAudioCtx.createBuffer(1, 1, 22050);
+                        const src = tutorAudioCtx.createBufferSource();
+                        src.buffer = buf;
+                        src.connect(tutorAudioCtx.destination);
+                        src.start(0);
+                        tutorAudioCtx._unlocked = true;
+                    }
                 }
             } catch (_) {}
 
-            // 2) Sblocca direttamente l'elemento tutorAudioEl (non un elemento usa-e-getta)
+            // 2) Sblocca tutorAudioEl SENZA muted (Chrome Android richiede play non-muted su WAV silenzioso)
             try {
                 if (!tutorAudioEl) {
                     tutorAudioEl = new Audio();
                     tutorAudioEl.preload = "auto";
                     tutorAudioEl.setAttribute("playsinline", "");
                 }
-                if (!tutorAudioEl._unlocked && !state.isSpeaking) {
-                    tutorAudioEl.muted = true;
+                if (!tutorAudioEl._unlocked && !state.isSpeaking && !activeAudioBlobUrl) {
+                    tutorAudioEl.muted = false;
+                    tutorAudioEl.volume = 1.0;
                     tutorAudioEl.src = SILENT_WAV_DATA_URI;
                     const p = tutorAudioEl.play();
                     if (p && typeof p.then === "function") {
                         p.then(() => {
                             tutorAudioEl._unlocked = true;
-                            if (!state.isSpeaking) {
+                            if (!state.isSpeaking && tutorAudioEl.src === SILENT_WAV_DATA_URI) {
                                 try { tutorAudioEl.pause(); tutorAudioEl.currentTime = 0; } catch (_) {}
                             }
                         }).catch(() => {});
@@ -791,6 +800,10 @@
                 state.audioUnlocked = true;
             }
         }
+
+        // Sblocca subito l'audio al primo tocco ovunque nell'app (prima ancora di cliccare Play/Invia)
+        document.addEventListener("pointerdown", unlockAudioForAndroid, { passive: true });
+        document.addEventListener("keydown", unlockAudioForAndroid, { passive: true });
 
         // ============================================================
         // 2. PERSISTENZA LOCALSTORAGE
@@ -1685,9 +1698,9 @@
         }
 
         function speakText(text, customRate = null, opts = null) {
-            unlockAudioForAndroid();
             if (!text) return;
             stopTutorSpeech();
+            unlockAudioForAndroid();
             const reqId = ttsRequestId;
             const rate = customRate !== null ? customRate : (parseFloat(document.getElementById("rateSelect").value) || 1.0);
             const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
@@ -4080,14 +4093,22 @@ ${tr}`;
             updatePwaInstallUI();
             updateOfflineIndicator();
             if ("serviceWorker" in navigator) {
+                const hadController = !!navigator.serviceWorker.controller;
+                let swReloaded = false;
                 navigator.serviceWorker.addEventListener("controllerchange", () => {
                     pwaSwState = "attivo";
                     updatePwaInstallUI();
+                    if (hadController && !swReloaded) {
+                        swReloaded = true;
+                        saveActiveSession();
+                        window.location.reload();
+                    }
                 });
-                navigator.serviceWorker.register("./sw.js", { scope: "./" })
+                navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" })
                     .then((reg) => {
                         pwaSwState = navigator.serviceWorker.controller ? "attivo" : (reg.active ? "installato (ricarica)" : "in attivazione");
                         updatePwaInstallUI();
+                        try { reg.update(); } catch (_) {}
                     })
                     .catch((err) => {
                         pwaSwState = "errore (" + String(err?.message || err).slice(0, 35) + ")";

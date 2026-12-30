@@ -1,4 +1,4 @@
-const CACHE_NAME = "brittutor-pwa-v5";
+const CACHE_NAME = "brittutor-pwa-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -38,7 +38,7 @@ self.addEventListener("fetch", (event) => {
   // Network-first for HTML navigations so GitHub Pages updates appear immediately, with offline fallback
   if (req.mode === "navigate" || req.destination === "document") {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
