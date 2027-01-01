@@ -1,14 +1,14 @@
 {
   "id": "/brittutor/",
-  "name": "BritTutor AI",
-  "short_name": "BritTutor",
+  "name": "WorldTutor",
+  "short_name": "WorldTutor",
   "description": "Tutor personale di inglese britannico (en-GB), spagnolo argentino (es-AR) e francese (fr-FR) da Kids a C1 con Eloise, Arthur, Carmen, Ignacio, Sofie e Renault.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "prefer_related_applications": false,
-  "background_color": "#f7f5f0",
-  "theme_color": "#f7f5f0",
+  "background_color": "#faf7f4",
+  "theme_color": "#faf7f4",
   "lang": "it",
   "categories": ["education"],
   "icons": [

@@ -1,9 +1,16 @@
-const CACHE_NAME = "brittutor-pwa-v11";
+const CACHE_NAME = "brittutor-pwa-v18";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon.svg",
+  "./avatar-eloise.jpg",
+  "./avatar-arthur.jpg",
+  "./avatar-carmen.jpg",
+  "./avatar-ignacio.jpg",
+  "./avatar-sofie.jpg",
+  "./avatar-renault.jpg",
+  "./logo-mark-192.png",
   "./pwa-192x192.png",
   "./pwa-512x512.png",
   "./pwa-maskable-512x512.png",

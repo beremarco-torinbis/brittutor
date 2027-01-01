@@ -1,41 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="WorldTutor">
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1e293b"/>
-      <stop offset="100%" stop-color="#0f172a"/>
+    <radialGradient id="bg" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#10295a"/>
+      <stop offset="100%" stop-color="#061735"/>
+    </radialGradient>
+    <radialGradient id="ocean" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#2e8be8"/>
+      <stop offset="70%" stop-color="#155cc0"/>
+      <stop offset="100%" stop-color="#0c3c8a"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe07d"/>
+      <stop offset="55%" stop-color="#f3bc46"/>
+      <stop offset="100%" stop-color="#d28f24"/>
     </linearGradient>
-    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#fb7185"/>
-      <stop offset="100%" stop-color="#e11d48"/>
-    </linearGradient>
-    <clipPath id="badgeClip">
-      <circle cx="256" cy="256" r="154"/>
+    <clipPath id="globeClip">
+      <circle cx="256" cy="212" r="142"/>
     </clipPath>
   </defs>
-
-  <!-- Rounded app tile -->
-  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
-
-  <!-- Subtle outer accent ring -->
-  <circle cx="256" cy="256" r="184" fill="none" stroke="url(#ringGrad)" stroke-width="14" opacity="0.95"/>
-  <circle cx="256" cy="256" r="166" fill="#0f172a"/>
-
-  <!-- Stylized crisp Union Jack inside circular crest -->
-  <g clip-path="url(#badgeClip)">
-    <rect x="96" y="96" width="320" height="320" fill="#1d3b72"/>
-    <!-- White diagonal saltire -->
-    <path d="M96 96 L416 416 M416 96 L96 416" stroke="#ffffff" stroke-width="58"/>
-    <!-- Red diagonal saltire -->
-    <path d="M96 96 L416 416 M416 96 L96 416" stroke="#e11d48" stroke-width="24"/>
-    <!-- White St George's cross -->
-    <path d="M256 96 V416 M96 256 H416" stroke="#ffffff" stroke-width="86"/>
-    <!-- Red St George's cross -->
-    <path d="M256 96 V416 M96 256 H416" stroke="#e11d48" stroke-width="50"/>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="212" r="142" fill="url(#ocean)"/>
+  <g clip-path="url(#globeClip)" fill="url(#gold)">
+    <path d="M126 154c24-22 64-28 84-10 10 10 4 28-8 40-10 10-8 24 6 34 18 12 34 26 30 48-4 22-22 50-38 68-14-12-30-34-34-58-4-20-26-34-38-54-12-22-14-50-2-68z"/>
+    <path d="M236 96c24-12 56-6 64 10 6 12-12 26-34 28-20 2-40-12-30-38z"/>
+    <path d="M276 146c26-14 68-10 98 10 22 14 34 42 26 68-10 28-30 34-44 58-14 26-28 52-46 56-16 2-24-22-26-44-2-24-20-38-22-64-2-22 2-68 14-84z"/>
   </g>
-
-  <!-- Small studio microphone badge at bottom-right -->
-  <circle cx="372" cy="372" r="54" fill="#0f172a" stroke="#e11d48" stroke-width="8"/>
-  <rect x="357" y="340" width="30" height="44" rx="15" fill="#f8fafc"/>
-  <path d="M346 370 C346 388 358 398 372 398 C386 398 398 388 398 370" fill="none" stroke="#f8fafc" stroke-width="7" stroke-linecap="round"/>
-  <path d="M372 398 V410 M358 410 H386" fill="none" stroke="#f8fafc" stroke-width="7" stroke-linecap="round"/>
+  <g fill="none" stroke="#ffd875" stroke-width="4" stroke-opacity="0.85">
+    <ellipse cx="256" cy="212" rx="176" ry="74" transform="rotate(-24 256 212)"/>
+    <ellipse cx="256" cy="212" rx="176" ry="74" transform="rotate(24 256 212)"/>
+  </g>
+  <g fill="#ffe89c">
+    <circle cx="152" cy="164" r="14" stroke="#fff3c4" stroke-width="3"/>
+    <circle cx="312" cy="146" r="15" stroke="#fff3c4" stroke-width="3"/>
+    <circle cx="204" cy="276" r="13" stroke="#fff3c4" stroke-width="3"/>
+    <circle cx="348" cy="252" r="13" stroke="#fff3c4" stroke-width="3"/>
+  </g>
+  <text x="256" y="446" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="700" letter-spacing="-0.5">
+    <tspan fill="#f6c756">World</tspan><tspan fill="#ffffff">Tutor</tspan>
+  </text>
 </svg>
