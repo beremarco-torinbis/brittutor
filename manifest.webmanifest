@@ -2,7 +2,7 @@
   "id": "/brittutor/",
   "name": "BritTutor AI",
   "short_name": "BritTutor",
-  "description": "Tutor personale di inglese britannico (en-GB) da B1 a C1 con voci attoriali UK, microfono AI e correzioni grammaticali.",
+  "description": "Tutor personale di inglese britannico (en-GB), spagnolo argentino (es-AR) e francese (fr-FR) da Kids a C1 con Eloise, Arthur, Carmen, Ignacio, Sofie e Renault.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
