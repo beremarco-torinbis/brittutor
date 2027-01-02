@@ -249,12 +249,8 @@
         }
 
         /* ==================== SPLASH SCREEN AVVIO APP ==================== */
-        @keyframes wtSplashExpand {
-            0% { opacity: 1; transform: scale(0.46); }
-            100% { opacity: 1; transform: scale(1); }
-        }
         @keyframes wtSplashFadeUp {
-            0% { opacity: 0; transform: translateY(8px); }
+            0% { opacity: 0; transform: translateY(6px); }
             100% { opacity: 1; transform: translateY(0); }
         }
         @keyframes wtSplashBarFill {
@@ -271,12 +267,11 @@
             align-items: center;
             justify-content: center;
             padding: 20px;
-            transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
-            will-change: opacity, transform;
+            transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity;
         }
         #appLaunchSplash.is-hiding {
             opacity: 0;
-            transform: scale(1.03);
             pointer-events: none;
         }
         #appLaunchSplash .wt-splash-logo {
@@ -284,8 +279,8 @@
             max-height: 70dvh;
             height: auto;
             object-fit: contain;
-            animation: wtSplashExpand 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-            will-change: transform;
+            opacity: 1;
+            transform: none;
         }
         #appLaunchSplash .wt-splash-tagline {
             margin-top: 10px;
@@ -294,7 +289,7 @@
             letter-spacing: 0.08em;
             text-transform: uppercase;
             color: rgba(241, 245, 249, 0.72);
-            animation: wtSplashFadeUp 460ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+            animation: wtSplashFadeUp 360ms ease-out 80ms both;
         }
         #appLaunchSplash .wt-splash-track {
             margin-top: 24px;
@@ -994,7 +989,7 @@
         };
 
         const GEMINI_FEMALE_VOICES = new Set(["Kore", "Zephyr"]);
-        const GEMINI_MALE_VOICES = new Set(["Charon", "Fenrir", "Puck", "Orus"]);
+        const GEMINI_MALE_VOICES = new Set(["Enceladus", "Umbriel", "Iapetus", "Schedar", "Alnilam", "Charon", "Fenrir", "Puck", "Orus"]);
         const DESIGNED_VOICE_VERSION = 6;
         const BASE_DOC_TITLE = "WorldTutor · Tutor di Lingue";
 
@@ -1029,12 +1024,12 @@
                 label: "Arthur · Inglese UK",
                 accentColor: "#1e3a5f",
                 bio: "Attore e tutor londinese dalla voce calda ed espressiva. Perfetto per affinare fluidità, pronuncia britannica e sfumature lessicali dal livello Kids fino al C1.",
-                ttsVoice: "Charon",
-                ttsFallbackVoice: "Fenrir",
-                ttsVoiceLabel: "Arthur · Attore UK (Charon)",
+                ttsVoice: "Enceladus",
+                ttsFallbackVoice: "Umbriel",
+                ttsVoiceLabel: "Arthur · Calda UK (Enceladus)",
                 voiceDesignDisplayName: "WorldTutor Arthur British Male Actor",
                 voiceDesignPrompt: "Warm, charismatic British male stage and film actor in his late 30s from London. Natural, expressive masculine voice with authentic modern London Received Pronunciation accent and lively conversational cadence.",
-                ttsStyle: "Warm, charismatic British male actor from London in his late 30s. Authentic modern Received Pronunciation accent with natural, expressive, lively human conversational intonation and genuine warmth.",
+                ttsStyle: "Warm, natural British male actor from London in his late 30s. Soft, rich, relaxed human conversation with authentic modern Received Pronunciation accent and organic intonation.",
                 prefs: ["google uk english male", "en-gb-x-gbd", "en-gb-x-rjs", "en-gb-x-gbb", "en-us-x-iol", "en-us-x-iom", "daniel", "arthur", "oliver", "george", "ryan", "eddy", "reed", "male", "alfie", "thomas", "brian", "edward", "gbd", "rjs", "gbb"],
                 greeting: "Good day! Pleasure to meet you. I'm Arthur, your British English tutor. Whether you fancy discussing cinema, world news, literature, or British politics, let's sharpen your grammar and vocabulary together. What shall we explore?",
                 greetingIt: "Buongiorno! Piacere di conoscerti. Sono Arthur, il tuo tutor di inglese britannico. Che tu voglia parlare di cinema, attualità, letteratura o politica, perfezioniamo insieme grammatica e lessico. Da quale argomento partiamo?",
@@ -1071,12 +1066,12 @@
                 label: "Ignacio · Spagnolo AR",
                 accentColor: "#9a3412",
                 bio: "Attore e tutor porteño di Buenos Aires. Con il suo accento argentino spontaneo e solare rende ogni conversazione coinvolgente, dal livello Kids al C1.",
-                ttsVoice: "Fenrir",
-                ttsFallbackVoice: "Charon",
-                ttsVoiceLabel: "Ignacio · Argentino (Fenrir)",
+                ttsVoice: "Umbriel",
+                ttsFallbackVoice: "Enceladus",
+                ttsVoiceLabel: "Ignacio · Naturale AR (Umbriel)",
                 voiceDesignDisplayName: "WorldTutor Ignacio Argentine Male 30",
                 voiceDesignPrompt: "Warm, friendly 30-year-old Argentine man from Buenos Aires speaking Spanish. Natural masculine voice with authentic Rioplatense Porteño accent and relaxed, smiling conversational flow.",
-                ttsStyle: "Warm, friendly 30-year-old Argentine man from Buenos Aires. Authentic Rioplatense Porteño Spanish accent with soft 'sh' pronunciation for ll and y, relaxed human cadence and natural smiling conversational intonation.",
+                ttsStyle: "Warm, easy-going 30-year-old Argentine man from Buenos Aires. Relaxed, authentic human conversation with Rioplatense Porteño Spanish accent, soft 'sh' for ll and y, and natural smiling warmth.",
                 prefs: ["es-us-x-esd", "es-es-x-eed", "diego", "tomas", "tomás", "jorge", "juan", "carlos", "ignacio", "mateo", "alonso", "eddy", "reed", "male", "es-ar", "argentina", "google español"],
                 greeting: "¡Hola, che! Un gusto enorme conocerte. Soy Ignacio, tu tutor de español argentino. Ya sea que quieras charlar de cine, noticias, literatura o política, vamos a pulir tu español rioplatense juntos. ¿Por dónde arrancamos hoy?",
                 greetingIt: "Ciao! È un enorme piacere conoscerti. Sono Ignacio, il tuo tutor di spagnolo argentino. Che tu voglia parlare di cinema, attualità, letteratura o politica, perfezioniamo insieme il tuo spagnolo rioplatense. Da dove cominciamo oggi?",
@@ -1113,12 +1108,12 @@
                 label: "Renault · Francese FR",
                 accentColor: "#1e3a5f",
                 bio: "Attore e tutor francese di Saint-Germain, Parigi. Voce profonda e conversazione brillante su cinema, letteratura, attualità e vita quotidiana.",
-                ttsVoice: "Charon",
-                ttsFallbackVoice: "Fenrir",
-                ttsVoiceLabel: "Renault · Francese (Charon)",
+                ttsVoice: "Enceladus",
+                ttsFallbackVoice: "Umbriel",
+                ttsVoiceLabel: "Renault · Calda FR (Enceladus)",
                 voiceDesignDisplayName: "WorldTutor Renault French Male",
                 voiceDesignPrompt: "Warm, charming French man in his mid-30s from Paris. Natural smooth masculine voice with authentic Parisian French accent and expressive conversational melody.",
-                ttsStyle: "Warm, charming French man from Paris in his mid-30s. Authentic Parisian French accent with smooth, natural human conversational melody, expressive intonation and relaxed warmth.",
+                ttsStyle: "Warm, smooth French man from Paris in his mid-30s. Soft, organic human conversation with authentic Parisian French accent, gentle expressive melody and relaxed warmth.",
                 prefs: ["fr-fr-x-frb", "fr-fr-x-frd", "fr-ca-x-cab", "fr-ca-x-cad", "thomas", "henri", "jacques", "nicolas", "paul", "antoine", "mathieu", "eddy", "reed", "male", "fr-fr", "google français"],
                 greeting: "Bonjour ! Enchanté de te rencontrer. Je suis Renault, ton tuteur de français à Paris. Que tu aies envie de parler cinéma, actualité, littérature ou politique, on va affiner ta grammaire et ton vocabulaire ensemble. Par quel sujet commençons-nous ?",
                 greetingIt: "Buongiorno! Piacere di conoscerti. Sono Renault, il tuo tutor di francese a Parigi. Che tu voglia parlare di cinema, attualità, letteratura o politica, perfezioniamo insieme grammatica e lessico. Da quale argomento partiamo?",
@@ -2509,7 +2504,7 @@
         function populateAiVoiceOptions(_tutorId, _storeArg) {
             const summary = document.getElementById("autoVoicePairSummary");
             if (!summary) return;
-            summary.textContent = `🇬🇧 Eloise (${TUTORS.eloise.ttsVoice}) & Arthur (${TUTORS.arthur.ttsVoice} · Baritono Lite) · 🇦🇷 Carmen (${TUTORS.carmen.ttsVoice}) & Ignacio (${TUTORS.ignacio.ttsVoice} · Baritono Lite) · 🇫🇷 Sofie (${TUTORS.sofie.ttsVoice}) & Renault (${TUTORS.renault.ttsVoice} · Baritono Lite).`;
+            summary.textContent = `🇬🇧 Eloise (${TUTORS.eloise.ttsVoice}) & Arthur (${TUTORS.arthur.ttsVoice} · Calda Lite) · 🇦🇷 Carmen (${TUTORS.carmen.ttsVoice}) & Ignacio (${TUTORS.ignacio.ttsVoice} · Naturale Lite) · 🇫🇷 Sofie (${TUTORS.sofie.ttsVoice}) & Renault (${TUTORS.renault.ttsVoice} · Calda Lite).`;
         }
 
         function extractAudioFromGenerateContent(data) {
@@ -3454,7 +3449,8 @@
             const studioFallback = sanitizeGeminiVoiceForTutor(tutorCfg.ttsFallbackVoice || (isMale ? "Charon" : "Kore"), tutorCfg);
 
             // 1) Controlla subito cache RAM + cache persistente IndexedDB per risparmiare quota gratuita e mantenere la stessa voce dopo riavvio
-            const stableTextKey = `v11|${tutorCfg.id}|${tutorCfg.gender}|${tutorCfg.lang}|${cleanText}`;
+            const isKidsPace = state.level === "Kids";
+            const stableTextKey = `v12|${tutorCfg.id}|${tutorCfg.gender}|${tutorCfg.lang}|${isKidsPace ? "kids" : "std"}|${cleanText}`;
             let audioObj = ttsAudioCache.get(stableTextKey) || null;
             if (!audioObj) {
                 audioObj = await readPersistentTtsAudio(stableTextKey);
@@ -3469,6 +3465,10 @@
 
             if (!audioObj) {
                 if (reqId === ttsRequestId) setAvatarState("preparing");
+
+                const activeStylePrompt = isKidsPace
+                    ? `${tutorCfg.ttsStyle} Speak gently and clearly at a relaxed, warm pace for a child.`
+                    : tutorCfg.ttsStyle;
 
                 const buildInteractionsAttempt = (model, voiceName, withStyle, includeLanguage = false, labelOverride = "", isDesigned = false, useUserInputBlock = false) => {
                     const speechEntry = includeLanguage
@@ -3485,7 +3485,7 @@
                                 annotations: [
                                     {
                                         type: "speech_metadata",
-                                        style: tutorCfg.ttsStyle
+                                        style: activeStylePrompt
                                     }
                                 ]
                             }
@@ -3551,13 +3551,14 @@
                 let lastErr = null;
 
                 if (isMale) {
-                    // 1) Modello LEGGERO ad alta quota con prosodia madrelingua reale (includeLanguage=true, identico alle voci femminili!) su Charon/Fenrir
+                    // 1) Modello LEGGERO ad alta quota con le voci maschili più calde e meno metalliche (Enceladus / Umbriel) + prosodia madrelingua
                     const liteMaleList = [
-                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, true, `${studioPrimary} · Maschile`),
-                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, false, `${studioPrimary} · Maschile`),
-                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, true, true, `${studioFallback} · Maschile`),
-                        buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioPrimary, true, true, `${studioPrimary} · Maschile Pro`),
-                        buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioFallback, true, false, `${studioFallback} · Maschile Pro`)
+                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, true, `${studioPrimary} · Calda Lite`),
+                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, false, `${studioPrimary} · Calda Lite`),
+                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, true, true, `${studioFallback} · Naturale Lite`),
+                        buildInteractionsAttempt(GEMINI_TTS_MODEL, "Charon", true, true, `Charon · Maschile Lite`),
+                        buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioPrimary, true, true, `${studioPrimary} · Calda Pro`),
+                        buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioFallback, true, false, `${studioFallback} · Naturale Pro`)
                     ];
 
                     const mRes = await runAttempts(liteMaleList);
@@ -3571,14 +3572,14 @@
                         lastErr = mRes.lastErr;
                     }
 
-                    // 2) Se colpito da picco temporaneo 429 al minuto, attendi 1.8s e ritenta 1 volta su Lite con voce maschile naturale
+                    // 2) Se colpito da picco temporaneo 429 al minuto, attendi 1.8s e ritenta 1 volta su Lite con voce calda
                     if (!audioObj && lastErr && lastErr.status === 429) {
                         await new Promise(r => setTimeout(r, 1800));
                         if (reqId !== ttsRequestId) return;
                         ttsModelCooldownUntil.delete(GEMINI_TTS_MODEL);
                         const retryRes = await runAttempts([
-                            buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, true, `${studioPrimary} · Maschile`),
-                            buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, true, false, `${studioFallback} · Maschile`)
+                            buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, true, `${studioPrimary} · Calda Lite`),
+                            buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, true, false, `${studioFallback} · Naturale Lite`)
                         ]);
                         if (retryRes.aborted) return;
                         if (retryRes.audioObj) {
@@ -3647,7 +3648,8 @@
             unlockAudioForAndroid();
             const reqId = ttsRequestId;
             const selectedRate = parseFloat(document.getElementById("rateSelect").value) || 1.0;
-            const defaultRate = (state.level === "Kids" && selectedRate >= 1.0) ? 0.9 : selectedRate;
+            // Mantieni 1.0x nativo (niente time-stretching 0.9x che rende metalliche le voci maschili in Kids; il ritmo calmo lo gestisce l'AI!)
+            const defaultRate = selectedRate;
             const rate = customRate !== null ? customRate : defaultRate;
             const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
             const engine = (opts && opts.engine) || state.ttsEngine;

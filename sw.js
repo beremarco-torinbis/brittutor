@@ -1,4 +1,4 @@
-const CACHE_NAME = "brittutor-pwa-v25";
+const CACHE_NAME = "brittutor-pwa-v27";
 const APP_SHELL = [
   "./",
   "./index.html",
