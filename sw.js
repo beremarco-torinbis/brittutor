@@ -1,4 +1,4 @@
-const CACHE_NAME = "brittutor-pwa-v23";
+const CACHE_NAME = "brittutor-pwa-v25";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -46,19 +46,22 @@ self.addEventListener("fetch", (event) => {
   // Never intercept Gemini / Google API calls
   if (url.hostname === "generativelanguage.googleapis.com") return;
 
-  // Network-first for HTML navigations and manifest.webmanifest so GitHub Pages updates & PWA icons appear immediately
+  // Stale-while-revalidate for HTML navigations so the big launch logo appears instantaneously with zero network wait (new SW versions still update immediately on activate)
   if (req.mode === "navigate" || req.destination === "document" || url.pathname.endsWith("manifest.webmanifest")) {
+    const cacheKey = url.pathname.endsWith("manifest.webmanifest") ? "./manifest.webmanifest" : "./index.html";
     event.respondWith(
-      fetch(req, { cache: "no-cache" })
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            const cacheKey = url.pathname.endsWith("manifest.webmanifest") ? "./manifest.webmanifest" : "./index.html";
-            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match("./index.html") || caches.match("./")))
+      caches.match(cacheKey).then((cached) => {
+        const networkPromise = fetch(req, { cache: "no-cache" })
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || networkPromise;
+      })
     );
     return;
   }

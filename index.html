@@ -11,19 +11,19 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="WorldTutor">
-    <meta name="theme-color" content="#faf7f4">
+    <meta name="theme-color" id="metaThemeColor" content="#061735">
     <title>WorldTutor</title>
 
     <!-- Web App Manifest & Icone PWA (percorsi relativi compatibili con GitHub Pages) -->
-    <link rel="manifest" href="./manifest.webmanifest?v=20">
+    <link rel="manifest" href="./manifest.webmanifest?v=24">
     <link rel="apple-touch-icon" sizes="180x180" href="./wt-apple-180-v2.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./wt-icon-192-v2.png">
     <link rel="icon" type="image/png" sizes="512x512" href="./wt-icon-512-v2.png">
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=20">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=24">
     <link rel="preload" as="image" href="./wt-icon-512-v2.png">
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS (defer così lo splash a schermo intero appare subito al frame 0 senza attendere la rete) -->
+    <script defer src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -249,9 +249,13 @@
         }
 
         /* ==================== SPLASH SCREEN AVVIO APP ==================== */
-        @keyframes wtSplashZoomIn {
-            0% { opacity: 0; transform: scale(0.92); }
+        @keyframes wtSplashExpand {
+            0% { opacity: 1; transform: scale(0.46); }
             100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes wtSplashFadeUp {
+            0% { opacity: 0; transform: translateY(8px); }
+            100% { opacity: 1; transform: translateY(0); }
         }
         @keyframes wtSplashBarFill {
             0% { transform: scaleX(0); }
@@ -266,21 +270,22 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 24px;
-            transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+            padding: 20px;
+            transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
             will-change: opacity, transform;
         }
         #appLaunchSplash.is-hiding {
             opacity: 0;
-            transform: scale(1.035);
+            transform: scale(1.03);
             pointer-events: none;
         }
         #appLaunchSplash .wt-splash-logo {
-            width: min(86vw, 390px);
-            max-height: 68dvh;
+            width: min(88vw, 400px);
+            max-height: 70dvh;
             height: auto;
             object-fit: contain;
-            animation: wtSplashZoomIn 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation: wtSplashExpand 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+            will-change: transform;
         }
         #appLaunchSplash .wt-splash-tagline {
             margin-top: 10px;
@@ -288,16 +293,17 @@
             font-weight: 500;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: rgba(241, 245, 249, 0.68);
-            animation: wtSplashZoomIn 620ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+            color: rgba(241, 245, 249, 0.72);
+            animation: wtSplashFadeUp 460ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
         }
         #appLaunchSplash .wt-splash-track {
-            margin-top: 26px;
+            margin-top: 24px;
             width: min(46vw, 180px);
             height: 3px;
             border-radius: 9999px;
             background: rgba(255, 255, 255, 0.14);
             overflow: hidden;
+            animation: wtSplashFadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
         }
         #appLaunchSplash .wt-splash-bar {
             width: 100%;
@@ -311,9 +317,9 @@
 </head>
 <body class="flex flex-col text-[#141933] select-none">
 
-    <!-- ==================== SPLASH SCREEN INIZIALE (LOGO GRANDE + 2s EXTRA) ==================== -->
+    <!-- ==================== SPLASH SCREEN INIZIALE (LOGO GRANDE IMMEDIATO + 2s EXTRA) ==================== -->
     <div id="appLaunchSplash" role="presentation" aria-label="Avvio di WorldTutor">
-        <img src="./wt-icon-512-v2.png" alt="WorldTutor" class="wt-splash-logo" decoding="async" fetchpriority="high">
+        <img src="./wt-icon-512-v2.png" alt="WorldTutor" class="wt-splash-logo" decoding="sync" fetchpriority="high">
         <p class="wt-splash-tagline">Il tuo tutor di lingue</p>
         <div class="wt-splash-track" aria-hidden="true">
             <div class="wt-splash-bar"></div>
@@ -322,18 +328,27 @@
     <script>
         (function () {
             const splash = document.getElementById("appLaunchSplash");
-            if (!splash) return;
+            const metaTheme = document.getElementById("metaThemeColor");
+            const restoreThemeColor = () => {
+                if (metaTheme) metaTheme.setAttribute("content", "#faf7f4");
+            };
+            if (!splash) {
+                restoreThemeColor();
+                return;
+            }
             const params = new URLSearchParams(window.location.search || "");
             if (params.get("autostart") === "1") {
                 splash.remove();
+                restoreThemeColor();
                 return;
             }
             let dismissed = false;
             const dismissSplash = () => {
                 if (dismissed) return;
                 dismissed = true;
+                restoreThemeColor();
                 splash.classList.add("is-hiding");
-                setTimeout(() => { try { splash.remove(); } catch (_) {} }, 500);
+                setTimeout(() => { try { splash.remove(); } catch (_) {} }, 480);
             };
             splash.addEventListener("click", dismissSplash, { passive: true });
             const scheduleDismiss = () => setTimeout(dismissSplash, 2300);
@@ -341,7 +356,7 @@
                 scheduleDismiss();
             } else {
                 window.addEventListener("load", scheduleDismiss, { once: true });
-                setTimeout(dismissSplash, 4200);
+                setTimeout(dismissSplash, 3800);
             }
         })();
     </script>
@@ -1016,10 +1031,10 @@
                 bio: "Attore e tutor londinese dalla voce calda ed espressiva. Perfetto per affinare fluidità, pronuncia britannica e sfumature lessicali dal livello Kids fino al C1.",
                 ttsVoice: "Charon",
                 ttsFallbackVoice: "Fenrir",
-                ttsVoiceLabel: "Arthur · Baritono UK (Charon)",
+                ttsVoiceLabel: "Arthur · Attore UK (Charon)",
                 voiceDesignDisplayName: "WorldTutor Arthur British Male Actor",
-                voiceDesignPrompt: "Deep, low-pitched, charismatic British male stage and film actor in his early 40s from London. Unmistakable resonant masculine baritone voice with authentic modern London Received Pronunciation British accent, warm theatrical clarity and natural conversational cadence.",
-                ttsStyle: "Deep, low-pitched, resonant British adult male actor baritone voice from London (modern RP accent, age 40). Rich low chest register, warm theatrical masculine timbre, calm steady pace. Consistent single deep-voiced adult male speaker throughout, never high-pitched, never female.",
+                voiceDesignPrompt: "Warm, charismatic British male stage and film actor in his late 30s from London. Natural, expressive masculine voice with authentic modern London Received Pronunciation accent and lively conversational cadence.",
+                ttsStyle: "Warm, charismatic British male actor from London in his late 30s. Authentic modern Received Pronunciation accent with natural, expressive, lively human conversational intonation and genuine warmth.",
                 prefs: ["google uk english male", "en-gb-x-gbd", "en-gb-x-rjs", "en-gb-x-gbb", "en-us-x-iol", "en-us-x-iom", "daniel", "arthur", "oliver", "george", "ryan", "eddy", "reed", "male", "alfie", "thomas", "brian", "edward", "gbd", "rjs", "gbb"],
                 greeting: "Good day! Pleasure to meet you. I'm Arthur, your British English tutor. Whether you fancy discussing cinema, world news, literature, or British politics, let's sharpen your grammar and vocabulary together. What shall we explore?",
                 greetingIt: "Buongiorno! Piacere di conoscerti. Sono Arthur, il tuo tutor di inglese britannico. Che tu voglia parlare di cinema, attualità, letteratura o politica, perfezioniamo insieme grammatica e lessico. Da quale argomento partiamo?",
@@ -1058,10 +1073,10 @@
                 bio: "Attore e tutor porteño di Buenos Aires. Con il suo accento argentino spontaneo e solare rende ogni conversazione coinvolgente, dal livello Kids al C1.",
                 ttsVoice: "Fenrir",
                 ttsFallbackVoice: "Charon",
-                ttsVoiceLabel: "Ignacio · Baritono AR (Fenrir)",
+                ttsVoiceLabel: "Ignacio · Argentino (Fenrir)",
                 voiceDesignDisplayName: "WorldTutor Ignacio Argentine Male 30",
-                voiceDesignPrompt: "30-year-old Argentine man from Buenos Aires speaking Spanish. Deep, low-pitched, warm masculine baritone voice with authentic Rioplatense Porteño Argentine accent, rich chest resonance and relaxed charismatic delivery.",
-                ttsStyle: "Deep, low-pitched, warm Argentine adult male baritone voice from Buenos Aires (Rioplatense Porteño accent, age 30). Rich masculine chest register, relaxed charismatic tone. Consistent single deep-voiced adult male speaker throughout, never high-pitched, never female.",
+                voiceDesignPrompt: "Warm, friendly 30-year-old Argentine man from Buenos Aires speaking Spanish. Natural masculine voice with authentic Rioplatense Porteño accent and relaxed, smiling conversational flow.",
+                ttsStyle: "Warm, friendly 30-year-old Argentine man from Buenos Aires. Authentic Rioplatense Porteño Spanish accent with soft 'sh' pronunciation for ll and y, relaxed human cadence and natural smiling conversational intonation.",
                 prefs: ["es-us-x-esd", "es-es-x-eed", "diego", "tomas", "tomás", "jorge", "juan", "carlos", "ignacio", "mateo", "alonso", "eddy", "reed", "male", "es-ar", "argentina", "google español"],
                 greeting: "¡Hola, che! Un gusto enorme conocerte. Soy Ignacio, tu tutor de español argentino. Ya sea que quieras charlar de cine, noticias, literatura o política, vamos a pulir tu español rioplatense juntos. ¿Por dónde arrancamos hoy?",
                 greetingIt: "Ciao! È un enorme piacere conoscerti. Sono Ignacio, il tuo tutor di spagnolo argentino. Che tu voglia parlare di cinema, attualità, letteratura o politica, perfezioniamo insieme il tuo spagnolo rioplatense. Da dove cominciamo oggi?",
@@ -1100,10 +1115,10 @@
                 bio: "Attore e tutor francese di Saint-Germain, Parigi. Voce profonda e conversazione brillante su cinema, letteratura, attualità e vita quotidiana.",
                 ttsVoice: "Charon",
                 ttsFallbackVoice: "Fenrir",
-                ttsVoiceLabel: "Renault · Baritono FR (Charon)",
+                ttsVoiceLabel: "Renault · Francese (Charon)",
                 voiceDesignDisplayName: "WorldTutor Renault French Male",
-                voiceDesignPrompt: "Charismatic French adult male speaker in his late 30s from Paris. Unmistakable deep, low-pitched, smooth masculine baritone voice with authentic standard Parisian French accent, warm chest resonance and engaging conversational delivery.",
-                ttsStyle: "Deep, low-pitched, velvety Parisian French adult male baritone voice (age 38). Rich masculine chest register, refined warm timbre, natural French intonation. Consistent single deep-voiced adult male speaker throughout, never high-pitched, never female.",
+                voiceDesignPrompt: "Warm, charming French man in his mid-30s from Paris. Natural smooth masculine voice with authentic Parisian French accent and expressive conversational melody.",
+                ttsStyle: "Warm, charming French man from Paris in his mid-30s. Authentic Parisian French accent with smooth, natural human conversational melody, expressive intonation and relaxed warmth.",
                 prefs: ["fr-fr-x-frb", "fr-fr-x-frd", "fr-ca-x-cab", "fr-ca-x-cad", "thomas", "henri", "jacques", "nicolas", "paul", "antoine", "mathieu", "eddy", "reed", "male", "fr-fr", "google français"],
                 greeting: "Bonjour ! Enchanté de te rencontrer. Je suis Renault, ton tuteur de français à Paris. Que tu aies envie de parler cinéma, actualité, littérature ou politique, on va affiner ta grammaire et ton vocabulaire ensemble. Par quel sujet commençons-nous ?",
                 greetingIt: "Buongiorno! Piacere di conoscerti. Sono Renault, il tuo tutor di francese a Parigi. Che tu voglia parlare di cinema, attualità, letteratura o politica, perfezioniamo insieme grammatica e lessico. Da quale argomento partiamo?",
@@ -2455,14 +2470,14 @@
         function getPitchForTutor(tutorId, activeVoice, store) {
             const t = getTutorCfg(tutorId);
             if (t.gender === "male" && isLikelyFemaleOrGenericVoice(activeVoice)) {
-                return 0.68;
+                return 0.88;
             }
             const pairTutors = LANGUAGES[t.lang]?.tutors || ["eloise", "arthur"];
             const otherTutor = pairTutors.find(id => id !== t.id) || "eloise";
             const otherVoice = resolveTutorVoice(otherTutor, store).voice;
             const sameVoice = !activeVoice || !otherVoice || sameVoiceObj(activeVoice, otherVoice);
-            if (!sameVoice) return t.gender === "male" ? 0.90 : 1.0;
-            return t.gender === "male" ? 0.72 : 1.04;
+            if (!sameVoice) return t.gender === "male" ? 0.96 : 1.0;
+            return t.gender === "male" ? 0.88 : 1.03;
         }
 
         function updateTtsStatusUI(msg, isWarn = false) {
@@ -3439,7 +3454,7 @@
             const studioFallback = sanitizeGeminiVoiceForTutor(tutorCfg.ttsFallbackVoice || (isMale ? "Charon" : "Kore"), tutorCfg);
 
             // 1) Controlla subito cache RAM + cache persistente IndexedDB per risparmiare quota gratuita e mantenere la stessa voce dopo riavvio
-            const stableTextKey = `v10|${tutorCfg.id}|${tutorCfg.gender}|${tutorCfg.lang}|${cleanText}`;
+            const stableTextKey = `v11|${tutorCfg.id}|${tutorCfg.gender}|${tutorCfg.lang}|${cleanText}`;
             let audioObj = ttsAudioCache.get(stableTextKey) || null;
             if (!audioObj) {
                 audioObj = await readPersistentTtsAudio(stableTextKey);
@@ -3536,13 +3551,13 @@
                 let lastErr = null;
 
                 if (isMale) {
-                    // 1) Modello LEGGERO ad alta quota (identico alle voci femminili!) con le voci baritonali più basse Charon/Fenrir + stile profondo
+                    // 1) Modello LEGGERO ad alta quota con prosodia madrelingua reale (includeLanguage=true, identico alle voci femminili!) su Charon/Fenrir
                     const liteMaleList = [
-                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, false, `${studioPrimary} · Baritono`),
-                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, false, false, `${studioPrimary} · Baritono`),
-                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, true, false, `${studioFallback} · Baritono`),
-                        buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioPrimary, true, false, `${studioPrimary} · Baritono Pro`),
-                        buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioFallback, true, false, `${studioFallback} · Baritono Pro`)
+                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, true, `${studioPrimary} · Maschile`),
+                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, false, `${studioPrimary} · Maschile`),
+                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, true, true, `${studioFallback} · Maschile`),
+                        buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioPrimary, true, true, `${studioPrimary} · Maschile Pro`),
+                        buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioFallback, true, false, `${studioFallback} · Maschile Pro`)
                     ];
 
                     const mRes = await runAttempts(liteMaleList);
@@ -3556,14 +3571,14 @@
                         lastErr = mRes.lastErr;
                     }
 
-                    // 2) Se colpito da picco temporaneo 429 al minuto, attendi 1.8s e ritenta 1 volta su Lite con voce baritonale garantita
+                    // 2) Se colpito da picco temporaneo 429 al minuto, attendi 1.8s e ritenta 1 volta su Lite con voce maschile naturale
                     if (!audioObj && lastErr && lastErr.status === 429) {
                         await new Promise(r => setTimeout(r, 1800));
                         if (reqId !== ttsRequestId) return;
                         ttsModelCooldownUntil.delete(GEMINI_TTS_MODEL);
                         const retryRes = await runAttempts([
-                            buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, false, `${studioPrimary} · Baritono`),
-                            buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, false, false, `${studioFallback} · Baritono`)
+                            buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, true, `${studioPrimary} · Maschile`),
+                            buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, true, false, `${studioFallback} · Maschile`)
                         ]);
                         if (retryRes.aborted) return;
                         if (retryRes.audioObj) {
