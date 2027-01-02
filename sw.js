@@ -1,4 +1,4 @@
-const CACHE_NAME = "brittutor-pwa-v18";
+const CACHE_NAME = "brittutor-pwa-v19";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -11,6 +11,10 @@ const APP_SHELL = [
   "./avatar-sofie.jpg",
   "./avatar-renault.jpg",
   "./logo-mark-192.png",
+  "./wt-icon-192-v2.png",
+  "./wt-icon-512-v2.png",
+  "./wt-maskable-512-v2.png",
+  "./wt-apple-180-v2.png",
   "./pwa-192x192.png",
   "./pwa-512x512.png",
   "./pwa-maskable-512x512.png",
@@ -42,18 +46,19 @@ self.addEventListener("fetch", (event) => {
   // Never intercept Gemini / Google API calls
   if (url.hostname === "generativelanguage.googleapis.com") return;
 
-  // Network-first for HTML navigations so GitHub Pages updates appear immediately, with offline fallback
-  if (req.mode === "navigate" || req.destination === "document") {
+  // Network-first for HTML navigations and manifest.webmanifest so GitHub Pages updates & PWA icons appear immediately
+  if (req.mode === "navigate" || req.destination === "document" || url.pathname.endsWith("manifest.webmanifest")) {
     event.respondWith(
       fetch(req, { cache: "no-cache" })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy)).catch(() => {});
+            const cacheKey = url.pathname.endsWith("manifest.webmanifest") ? "./manifest.webmanifest" : "./index.html";
+            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match("./index.html").then((cached) => cached || caches.match("./")))
+        .catch(() => caches.match(req).then((cached) => cached || caches.match("./index.html") || caches.match("./")))
     );
     return;
   }

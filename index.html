@@ -15,11 +15,11 @@
     <title>WorldTutor</title>
 
     <!-- Web App Manifest & Icone PWA (percorsi relativi compatibili con GitHub Pages) -->
-    <link rel="manifest" href="./manifest.webmanifest">
-    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="./pwa-512x512.png">
-    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="manifest" href="./manifest.webmanifest?v=20">
+    <link rel="apple-touch-icon" sizes="180x180" href="./wt-apple-180-v2.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./wt-icon-192-v2.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="./wt-icon-512-v2.png">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=20">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -628,8 +628,11 @@
                             <option value="browser">🌐 Voce Browser (Solo Offline / dispositivo)</option>
                         </select>
                     </div>
-                    <div class="p-3 rounded-2xl bg-[#f0f6ff] border border-[#d6e4ff] space-y-1">
-                        <p class="text-[11px] font-semibold text-[#2563eb]">🎭 Voci studio calibrate automaticamente</p>
+                    <div class="p-3 rounded-2xl bg-[#f0f6ff] border border-[#d6e4ff] space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-[11px] font-semibold text-[#2563eb]">🎭 Voci studio calibrate automaticamente</p>
+                            <button type="button" onclick="resetDesignedMaleVoices()" class="px-2 py-0.5 rounded-lg bg-white hover:bg-[#e8f0fe] border border-[#c7dafd] text-[10px] font-semibold text-[#1d4ed8] transition">🔄 Rigenera voci maschili</button>
+                        </div>
                         <p id="autoVoicePairSummary" class="text-[11px] text-[#475569]">🇬🇧 Eloise &amp; Arthur · 🇦🇷 Carmen &amp; Ignacio · 🇫🇷 Sofie &amp; Renault.</p>
                         <p id="ttsStatusBadge" class="text-[11px] text-[#0f8a62] mt-1">Voci pronte al primo ascolto.</p>
                     </div>
@@ -859,8 +862,9 @@
             }
         };
 
-        const GEMINI_FEMALE_VOICES = new Set(["Kore", "Aoede", "Zephyr", "Leda"]);
-        const GEMINI_MALE_VOICES = new Set(["Charon", "Fenrir", "Orus", "Puck", "Alnilam", "Enceladus"]);
+        const GEMINI_FEMALE_VOICES = new Set(["Kore", "Zephyr"]);
+        const GEMINI_MALE_VOICES = new Set(["Charon", "Fenrir", "Orus", "Puck"]);
+        const DESIGNED_VOICE_VERSION = 5;
 
         const TUTORS = {
             eloise: {
@@ -874,7 +878,7 @@
                 accentColor: "#b91c3c",
                 bio: "Tutor madrelingua da Londra con accento British RP naturale e caldo. Ti accompagna in conversazioni autentiche su cinema, cultura, attualità e vita quotidiana.",
                 ttsVoice: "Kore",
-                ttsFallbackVoice: "Aoede",
+                ttsFallbackVoice: "Zephyr",
                 ttsVoiceLabel: "Kore · UK Femminile",
                 ttsStyle: "Warm, graceful British female tutor from London in her early 30s. Clear, authentic modern Received Pronunciation British accent with lively, natural conversational intonation. Consistent single female speaker throughout.",
                 prefs: ["google uk english female", "en-gb-x-gba", "en-gb-x-gbc", "en-gb-x-gbg", "en-gb-x-fis", "female", "sonia", "libby", "kate", "serena", "hazel", "martha", "emma", "amy", "charlotte", "gba", "gbc", "gbg"],
@@ -894,10 +898,12 @@
                 accentColor: "#1e3a5f",
                 bio: "Attore e tutor londinese dalla voce calda ed espressiva. Perfetto per affinare fluidità, pronuncia britannica e sfumature lessicali dal livello Kids fino al C1.",
                 ttsVoice: "Charon",
-                ttsFallbackVoice: "Fenrir",
-                ttsVoiceLabel: "Charon · UK Maschile",
-                ttsStyle: "Deep, warm British male actor and tutor from London in his late 30s. Rich masculine baritone voice with relaxed conversational cadence and authentic modern London Received Pronunciation British accent. Consistent single male speaker throughout.",
-                prefs: ["google uk english male", "en-gb-x-gbd", "en-gb-x-rjs", "en-gb-x-gbb", "daniel", "arthur", "oliver", "george", "ryan", "eddy", "reed", "male", "alfie", "thomas", "brian", "edward", "gbd", "rjs", "gbb"],
+                ttsFallbackVoice: "Orus",
+                ttsVoiceLabel: "Arthur · Attore UK Maschile",
+                voiceDesignDisplayName: "WorldTutor Arthur British Male Actor",
+                voiceDesignPrompt: "Deep, rich, charismatic British male stage and film actor in his late 30s from London. Unmistakable resonant masculine baritone voice with authentic modern London Received Pronunciation British accent, warm theatrical clarity and natural conversational cadence.",
+                ttsStyle: "Deep resonant British male actor baritone voice from London (RP accent), warm and charismatic.",
+                prefs: ["google uk english male", "en-gb-x-gbd", "en-gb-x-rjs", "en-gb-x-gbb", "en-us-x-iol", "en-us-x-iom", "daniel", "arthur", "oliver", "george", "ryan", "eddy", "reed", "male", "alfie", "thomas", "brian", "edward", "gbd", "rjs", "gbb"],
                 greeting: "Good day! Pleasure to meet you. I'm Arthur, your British English tutor. Whether you fancy discussing cinema, world news, literature, or British politics, let's sharpen your grammar and vocabulary together. What shall we explore?",
                 greetingIt: "Buongiorno! Piacere di conoscerti. Sono Arthur, il tuo tutor di inglese britannico. Che tu voglia parlare di cinema, attualità, letteratura o politica, perfezioniamo insieme grammatica e lessico. Da quale argomento partiamo?",
                 kidsGreeting: "Hello! I am Arthur. Let's learn English together! How are you today?",
@@ -913,9 +919,9 @@
                 label: "Carmen · Spagnolo AR",
                 accentColor: "#0369a1",
                 bio: "Tutor madrelingua da Buenos Aires con autentica cadenza rioplatense. Ti aiuta a parlare spagnolo argentino in modo naturale tra cultura, cinema e vita di quartiere.",
-                ttsVoice: "Aoede",
+                ttsVoice: "Zephyr",
                 ttsFallbackVoice: "Kore",
-                ttsVoiceLabel: "Aoede · AR Femminile",
+                ttsVoiceLabel: "Zephyr · AR Femminile",
                 ttsStyle: "Warm, expressive Argentine female tutor from Buenos Aires in her early 30s. Authentic Rioplatense Porteño Argentine Spanish accent with soft 'sh' pronunciation for ll and y, melodic Buenos Aires cadence. Consistent single female speaker throughout.",
                 prefs: ["elena", "isabela", "es-us-x-sfb", "es-us-x-esf", "es-es-x-eea", "es-es-x-eec", "es-es-x-eef", "es-ar", "argentina", "sofia", "valeria", "paloma", "monica", "paulina", "female", "google español de estados unidos", "google español"],
                 greeting: "¡Hola! Qué lindo conocerte. Soy Carmen, tu tutora de español argentino desde Buenos Aires. Podemos charlar sobre cine, actualidad, literatura, política o la vida cotidiana con auténtico acento rioplatense. ¿De qué tenés ganas de hablar hoy?",
@@ -934,10 +940,12 @@
                 accentColor: "#9a3412",
                 bio: "Attore e tutor porteño di Buenos Aires. Con il suo accento argentino spontaneo e solare rende ogni conversazione coinvolgente, dal livello Kids al C1.",
                 ttsVoice: "Fenrir",
-                ttsFallbackVoice: "Orus",
-                ttsVoiceLabel: "Fenrir · AR Maschile",
-                ttsStyle: "Deep, warm, charismatic Argentine male actor and tutor from Buenos Aires in his late 30s. Rich masculine baritone voice with authentic Rioplatense Porteño Argentine Spanish accent, soft 'sh' sound for ll and y, and warm Buenos Aires musicality. Consistent single male speaker throughout.",
-                prefs: ["es-us-x-esd", "es-es-x-eed", "diego", "tomas", "jorge", "juan", "carlos", "ignacio", "mateo", "alonso", "eddy", "reed", "male", "es-ar", "argentina", "google español"],
+                ttsFallbackVoice: "Charon",
+                ttsVoiceLabel: "Ignacio · Ragazzo AR 30 anni",
+                voiceDesignDisplayName: "WorldTutor Ignacio Argentine Male 30",
+                voiceDesignPrompt: "30-year-old Argentine young man from Buenos Aires speaking Spanish. Unmistakable natural, warm, friendly masculine male voice with authentic Rioplatense Porteño Argentine accent, relaxed and charismatic 30-year-old male timbre.",
+                ttsStyle: "Natural 30-year-old Argentine male voice from Buenos Aires (Rioplatense Porteño accent), warm and conversational.",
+                prefs: ["es-us-x-esd", "es-es-x-eed", "diego", "tomas", "tomás", "jorge", "juan", "carlos", "ignacio", "mateo", "alonso", "eddy", "reed", "male", "es-ar", "argentina", "google español"],
                 greeting: "¡Hola, che! Un gusto enorme conocerte. Soy Ignacio, tu tutor de español argentino. Ya sea que quieras charlar de cine, noticias, literatura o política, vamos a pulir tu español rioplatense juntos. ¿Por dónde arrancamos hoy?",
                 greetingIt: "Ciao! È un enorme piacere conoscerti. Sono Ignacio, il tuo tutor di spagnolo argentino. Che tu voglia parlare di cinema, attualità, letteratura o politica, perfezioniamo insieme il tuo spagnolo rioplatense. Da dove cominciamo oggi?",
                 kidsGreeting: "¡Hola! Soy Ignacio. Vamos a aprender español fácil juntos. ¿Cómo estás hoy?",
@@ -954,7 +962,7 @@
                 accentColor: "#1d4ed8",
                 bio: "Tutor madrelingua parigina dal tono elegante e accogliente. Ideale per allenare la musicalità del francese parlato, le liaison e il vocabolario contemporaneo.",
                 ttsVoice: "Zephyr",
-                ttsFallbackVoice: "Aoede",
+                ttsFallbackVoice: "Kore",
                 ttsVoiceLabel: "Zephyr · FR Femminile",
                 ttsStyle: "Warm, graceful French female tutor from Paris in her early 30s. Authentic Parisian French accent with refined musical intonation and lively conversational warmth. Consistent single female speaker throughout.",
                 prefs: ["google français", "fr-fr-x-fra", "fr-fr-x-frc", "fr-fr-x-vlf", "denise", "amélie", "amelie", "audrey", "aurélie", "aurelie", "celine", "céline", "julie", "lea", "léa", "marie", "female", "fr-fr"],
@@ -975,9 +983,11 @@
                 bio: "Attore e tutor francese di Saint-Germain, Parigi. Voce profonda e conversazione brillante su cinema, letteratura, attualità e vita quotidiana.",
                 ttsVoice: "Orus",
                 ttsFallbackVoice: "Charon",
-                ttsVoiceLabel: "Orus · FR Maschile",
-                ttsStyle: "Deep, warm, charismatic French male actor and tutor from Paris in his late 30s. Rich masculine baritone voice with authentic standard Parisian French accent and effortless conversational melody. Consistent single male speaker throughout.",
-                prefs: ["fr-fr-x-frb", "fr-fr-x-frd", "thomas", "henri", "jacques", "nicolas", "paul", "antoine", "mathieu", "eddy", "reed", "male", "fr-fr", "google français"],
+                ttsVoiceLabel: "Renault · Maschio Francese",
+                voiceDesignDisplayName: "WorldTutor Renault French Male",
+                voiceDesignPrompt: "Charismatic French male speaker in his mid-30s from Paris. Unmistakable deep, smooth, warm masculine baritone male voice with authentic standard Parisian French accent, clear and engaging conversational delivery.",
+                ttsStyle: "Deep smooth Parisian French male baritone voice, charismatic and natural.",
+                prefs: ["fr-fr-x-frb", "fr-fr-x-frd", "fr-ca-x-cab", "fr-ca-x-cad", "thomas", "henri", "jacques", "nicolas", "paul", "antoine", "mathieu", "eddy", "reed", "male", "fr-fr", "google français"],
                 greeting: "Bonjour ! Enchanté de te rencontrer. Je suis Renault, ton tuteur de français à Paris. Que tu aies envie de parler cinéma, actualité, littérature ou politique, on va affiner ta grammaire et ton vocabulaire ensemble. Par quel sujet commençons-nous ?",
                 greetingIt: "Buongiorno! Piacere di conoscerti. Sono Renault, il tuo tutor di francese a Parigi. Che tu voglia parlare di cinema, attualità, letteratura o politica, perfezioniamo insieme grammatica e lessico. Da quale argomento partiamo?",
                 kidsGreeting: "Salut ! Je suis Renault. On va apprendre le français facilement ensemble. Comment ça va aujourd'hui ?",
@@ -1238,14 +1248,15 @@
                 voicesSanitizedV2: !!src.voicesSanitizedV2,
                 voicesSanitizedV3: !!src.voicesSanitizedV3,
                 voicesSanitizedV4: !!src.voicesSanitizedV4,
+                voicesSanitizedV5: !!src.voicesSanitizedV5,
                 eloiseDesignedVoiceId: "",
                 eloiseDesignedVoiceVersion: 0,
-                arthurDesignedVoiceId: "",
-                arthurDesignedVoiceVersion: 0,
-                ignacioDesignedVoiceId: "",
-                ignacioDesignedVoiceVersion: 0,
-                renaultDesignedVoiceId: "",
-                renaultDesignedVoiceVersion: 0,
+                arthurDesignedVoiceId: (src.arthurDesignedVoiceVersion === DESIGNED_VOICE_VERSION && typeof src.arthurDesignedVoiceId === "string") ? src.arthurDesignedVoiceId : "",
+                arthurDesignedVoiceVersion: src.arthurDesignedVoiceVersion === DESIGNED_VOICE_VERSION ? DESIGNED_VOICE_VERSION : 0,
+                ignacioDesignedVoiceId: (src.ignacioDesignedVoiceVersion === DESIGNED_VOICE_VERSION && typeof src.ignacioDesignedVoiceId === "string") ? src.ignacioDesignedVoiceId : "",
+                ignacioDesignedVoiceVersion: src.ignacioDesignedVoiceVersion === DESIGNED_VOICE_VERSION ? DESIGNED_VOICE_VERSION : 0,
+                renaultDesignedVoiceId: (src.renaultDesignedVoiceVersion === DESIGNED_VOICE_VERSION && typeof src.renaultDesignedVoiceId === "string") ? src.renaultDesignedVoiceId : "",
+                renaultDesignedVoiceVersion: src.renaultDesignedVoiceVersion === DESIGNED_VOICE_VERSION ? DESIGNED_VOICE_VERSION : 0,
                 voiceRate: typeof src.voiceRate === "string" ? src.voiceRate : "1.0",
                 aiModel: VALID_MODELS.includes(src.aiModel) ? src.aiModel : GEMINI_MODEL,
                 aiModelMigratedFlashLite: !!src.aiModelMigratedFlashLite,
@@ -1292,7 +1303,7 @@
                     return normalizeStoreData(JSON.parse(raw));
                 }
             } catch (e) {}
-            return normalizeStoreData({ eloiseActressMigrated: true, aiModelMigratedFlashLite: true, voicesSanitizedV2: true, voicesSanitizedV3: true, voicesSanitizedV4: true });
+            return normalizeStoreData({ eloiseActressMigrated: true, aiModelMigratedFlashLite: true, voicesSanitizedV2: true, voicesSanitizedV3: true, voicesSanitizedV4: true, voicesSanitizedV5: true });
         }
 
         function saveStore(data) {
@@ -1319,8 +1330,8 @@
                 store.aiModelMigratedFlashLite = true;
                 storeChanged = true;
             }
-            // Pulizia definitiva delle voci custom/sballate: blocca ogni tutor sulla propria voce core garantita per genere
-            if (!store.voicesSanitizedV2 || !store.voicesSanitizedV3 || !store.voicesSanitizedV4) {
+            // Pulizia definitiva delle vecchie voci sballate: rigenera voci maschili dedicate (v5) e blocca genere
+            if (!store.voicesSanitizedV2 || !store.voicesSanitizedV3 || !store.voicesSanitizedV4 || !store.voicesSanitizedV5) {
                 store.ukAiVoices = [];
                 store.ukAiVoicesFetched = false;
                 store.arAiVoices = [];
@@ -1352,6 +1363,7 @@
                 store.voicesSanitizedV2 = true;
                 store.voicesSanitizedV3 = true;
                 store.voicesSanitizedV4 = true;
+                store.voicesSanitizedV5 = true;
                 storeChanged = true;
             }
 
@@ -2159,26 +2171,53 @@
             return store.voiceNameEloise || "";
         }
 
+        function getVoiceDescriptor(voice) {
+            if (!voice) return "";
+            return `${voice.name || ""} ${voice.voiceURI || ""}`.toLowerCase();
+        }
+
+        function sameVoiceObj(a, b) {
+            if (!a || !b) return false;
+            return a === b || (a.name === b.name && (a.voiceURI || "") === (b.voiceURI || ""));
+        }
+
         function isExplicitlyMaleVoice(voice) {
-            if (!voice || !voice.name) return false;
-            const n = voice.name.toLowerCase();
-            if (/\b(female|woman|girl|sonia|libby|kate|serena|hazel|martha|emma|amy|charlotte|elena|isabela|sofia|valeria|paloma|monica|mónica|paulina|marisol|soledad|luciana|angelica|jimena|francisca|denise|amélie|amelie|audrey|aurélie|aurelie|celine|céline|julie|lea|léa|marie|florence|hortense|camille|manon|claire|virginie|elise|stephanie|sandy|shelley|grandma|flo|fiona|tessa|moira|samantha|victoria|karen|alice|amelia|chloe|helena|laura|gba|gbc|gbg|fra|frc)\b/.test(n)) {
+            if (!voice || (!voice.name && !voice.voiceURI)) return false;
+            const n = getVoiceDescriptor(voice);
+            if (/\b(female|woman|girl|sonia|libby|kate|serena|hazel|martha|emma|amy|charlotte|elena|isabela|sofia|valeria|paloma|monica|mónica|paulina|marisol|soledad|luciana|angelica|jimena|francisca|denise|amélie|amelie|audrey|aurélie|aurelie|celine|céline|julie|lea|léa|marie|florence|hortense|camille|manon|claire|virginie|elise|stephanie|sandy|shelley|grandma|flo|fiona|tessa|moira|samantha|victoria|karen|alice|amelia|chloe|helena|laura|gba|gbc|gbg|fis|fra|frc|vlf|sfb|esf|eea|eec|eef)\b/.test(n)
+                || n.includes("en-gb-x-gba") || n.includes("en-gb-x-gbc") || n.includes("en-gb-x-gbg") || n.includes("en-gb-x-fis")
+                || n.includes("en-us-x-sfg") || n.includes("en-us-x-tpf") || n.includes("en-us-x-iob") || n.includes("en-us-x-iog")
+                || n.includes("en-au-x-aua") || n.includes("en-au-x-auc")
+                || n.includes("es-us-x-sfb") || n.includes("es-us-x-esf") || n.includes("es-us-x-esc")
+                || n.includes("es-es-x-eea") || n.includes("es-es-x-eec") || n.includes("es-es-x-eef") || n.includes("es-es-x-ana")
+                || n.includes("fr-fr-x-fra") || n.includes("fr-fr-x-frc") || n.includes("fr-fr-x-vlf")
+                || n.includes("fr-ca-x-caa") || n.includes("fr-ca-x-cac") || n.includes("fr-ca-x-cae")
+                || n.includes("uk english female")) {
                 return false;
             }
             return /\b(male|man|ryan|daniel|george|arthur|oliver|alfie|thomas|tomas|tomás|diego|jorge|juan|carlos|ignacio|alonso|mateo|martin|martín|pablo|miguel|alejandro|alvaro|álvaro|raúl|raul|andrés|andres|sergio|henri|jacques|paul|nicolas|antoine|mathieu|renault|sébastien|sebastien|guillaume|laurent|remy|rémy|loic|loïc|brian|edward|david|mark|guy|christopher|james|william|eddy|reed|rocko|grandpa|malcolm|jamie|liam|noah|peter|alex|aaron|fred|ralph|albert|gordon|gbb|gbd|rjs|frb|frd|esd|eed)\b/.test(n)
                 || n.includes("en-gb-x-gbb") || n.includes("en-gb-x-gbd") || n.includes("en-gb-x-rjs")
+                || n.includes("en-us-x-iol") || n.includes("en-us-x-iom") || n.includes("en-us-x-tpd")
+                || n.includes("en-au-x-aub") || n.includes("en-au-x-aud")
                 || n.includes("es-us-x-esd") || n.includes("es-es-x-eed")
-                || n.includes("fr-fr-x-frb") || n.includes("fr-fr-x-frd") || n.includes("uk english male");
+                || n.includes("fr-fr-x-frb") || n.includes("fr-fr-x-frd")
+                || n.includes("fr-ca-x-cab") || n.includes("fr-ca-x-cad")
+                || n.includes("uk english male");
         }
 
         function isExplicitlyFemaleVoice(voice) {
-            if (!voice || !voice.name) return false;
+            if (!voice || (!voice.name && !voice.voiceURI)) return false;
             if (isExplicitlyMaleVoice(voice)) return false;
-            const n = voice.name.toLowerCase();
-            return /\b(female|woman|girl|sonia|libby|kate|serena|hazel|martha|emma|amy|charlotte|elena|isabela|sofia|valeria|paloma|monica|mónica|paulina|marisol|soledad|luciana|angelica|jimena|francisca|denise|amélie|amelie|audrey|aurélie|aurelie|celine|céline|julie|lea|léa|marie|florence|hortense|camille|manon|claire|virginie|elise|stephanie|sandy|shelley|grandma|flo|fiona|tessa|samantha|victoria|karen|moira|alice|amelia|chloe|helena|laura|gba|gbc|gbg|fra|frc)\b/.test(n)
-                || n.includes("en-gb-x-gba") || n.includes("en-gb-x-gbc") || n.includes("en-gb-x-gbg")
-                || n.includes("es-us-x-sfb") || n.includes("es-us-x-esf") || n.includes("es-es-x-eea") || n.includes("es-es-x-eec") || n.includes("es-es-x-eef")
-                || n.includes("fr-fr-x-fra") || n.includes("fr-fr-x-frc") || n.includes("fr-fr-x-vlf") || n.includes("uk english female");
+            const n = getVoiceDescriptor(voice);
+            return /\b(female|woman|girl|sonia|libby|kate|serena|hazel|martha|emma|amy|charlotte|elena|isabela|sofia|valeria|paloma|monica|mónica|paulina|marisol|soledad|luciana|angelica|jimena|francisca|denise|amélie|amelie|audrey|aurélie|aurelie|celine|céline|julie|lea|léa|marie|florence|hortense|camille|manon|claire|virginie|elise|stephanie|sandy|shelley|grandma|flo|fiona|tessa|samantha|victoria|karen|moira|alice|amelia|chloe|helena|laura|gba|gbc|gbg|fis|fra|frc|vlf|sfb|esf|eea|eec|eef)\b/.test(n)
+                || n.includes("en-gb-x-gba") || n.includes("en-gb-x-gbc") || n.includes("en-gb-x-gbg") || n.includes("en-gb-x-fis")
+                || n.includes("en-us-x-sfg") || n.includes("en-us-x-tpf") || n.includes("en-us-x-iob") || n.includes("en-us-x-iog")
+                || n.includes("en-au-x-aua") || n.includes("en-au-x-auc")
+                || n.includes("es-us-x-sfb") || n.includes("es-us-x-esf") || n.includes("es-us-x-esc")
+                || n.includes("es-es-x-eea") || n.includes("es-es-x-eec") || n.includes("es-es-x-eef") || n.includes("es-es-x-ana")
+                || n.includes("fr-fr-x-fra") || n.includes("fr-fr-x-frc") || n.includes("fr-fr-x-vlf")
+                || n.includes("fr-ca-x-caa") || n.includes("fr-ca-x-cac") || n.includes("fr-ca-x-cae")
+                || n.includes("uk english female");
         }
 
         function resolveTutorVoice(tutorId, store) {
@@ -2191,7 +2230,7 @@
 
             const savedName = getSavedVoiceForTutor(t.id, store);
             if (savedName) {
-                const savedIdx = list.findIndex(v => v.name === savedName);
+                const savedIdx = list.findIndex(v => v.name === savedName || v.voiceURI === savedName);
                 if (savedIdx >= 0) {
                     const sv = list[savedIdx];
                     const genderConflict = (t.gender === "male" && isExplicitlyFemaleVoice(sv)) || (t.gender === "female" && isExplicitlyMaleVoice(sv));
@@ -2204,7 +2243,8 @@
                 for (const p of prefs) {
                     const found = pool.find(v => {
                         if (requireGenderFn && !requireGenderFn(v)) return false;
-                        return v.name.toLowerCase().includes(p) || v.lang.replace("_", "-").toLowerCase().includes(p);
+                        const desc = getVoiceDescriptor(v);
+                        return desc.includes(p) || (v.lang || "").replace("_", "-").toLowerCase().includes(p);
                     });
                     if (found) return found;
                 }
@@ -2229,15 +2269,17 @@
                     || searchPool(list, v => !isExplicitlyMaleVoice(v));
             }
 
-            let bestIdx = picked ? list.findIndex(v => v.name === picked.name) : -1;
+            let bestIdx = picked ? list.indexOf(picked) : -1;
 
             if ((t.id === "arthur" || t.id === "ignacio" || t.id === "renault") && list.length >= 2) {
                 const femaleId = t.id === "arthur" ? "eloise" : (t.id === "ignacio" ? "carmen" : "sofie");
                 const femaleVoice = resolveTutorVoice(femaleId, store).voice;
-                if (bestIdx < 0 || (femaleVoice && list[bestIdx].name === femaleVoice.name)) {
-                    const maleAlt = list.findIndex(v => (!femaleVoice || v.name !== femaleVoice.name) && !isExplicitlyFemaleVoice(v));
-                    const anyAlt = list.findIndex(v => !femaleVoice || v.name !== femaleVoice.name);
+                if (bestIdx < 0 || sameVoiceObj(femaleVoice, list[bestIdx])) {
+                    const maleAlt = list.findIndex(v => !sameVoiceObj(femaleVoice, v) && isExplicitlyMaleVoice(v));
+                    const nonFemaleAlt = list.findIndex(v => !sameVoiceObj(femaleVoice, v) && !isExplicitlyFemaleVoice(v));
+                    const anyAlt = list.findIndex(v => !sameVoiceObj(femaleVoice, v));
                     if (maleAlt >= 0) bestIdx = maleAlt;
+                    else if (nonFemaleAlt >= 0) bestIdx = nonFemaleAlt;
                     else if (anyAlt >= 0) bestIdx = anyAlt;
                 }
             }
@@ -2247,21 +2289,21 @@
         }
 
         function isLikelyFemaleOrGenericVoice(voice) {
-            if (!voice || !voice.name) return true;
+            if (!voice || (!voice.name && !voice.voiceURI)) return true;
             return !isExplicitlyMaleVoice(voice);
         }
 
         function getPitchForTutor(tutorId, activeVoice, store) {
             const t = getTutorCfg(tutorId);
             if (t.gender === "male" && isLikelyFemaleOrGenericVoice(activeVoice)) {
-                return 0.80;
+                return 0.72;
             }
             const pairTutors = LANGUAGES[t.lang]?.tutors || ["eloise", "arthur"];
             const otherTutor = pairTutors.find(id => id !== t.id) || "eloise";
             const otherVoice = resolveTutorVoice(otherTutor, store).voice;
-            const sameVoice = !activeVoice || !otherVoice || activeVoice.name === otherVoice.name;
+            const sameVoice = !activeVoice || !otherVoice || sameVoiceObj(activeVoice, otherVoice);
             if (!sameVoice) return 1.0;
-            return t.gender === "male" ? 0.84 : 1.04;
+            return t.gender === "male" ? 0.76 : 1.04;
         }
 
         function updateTtsStatusUI(msg, isWarn = false) {
@@ -2923,41 +2965,173 @@
                 .trim();
         }
 
+        const designedVoicePromises = new Map();
+        const designedVoiceFailedUntil = new Map();
+
+        function getDesignedVoiceStoreKeys(tutorId) {
+            if (tutorId === "arthur") return { idKey: "arthurDesignedVoiceId", verKey: "arthurDesignedVoiceVersion" };
+            if (tutorId === "ignacio") return { idKey: "ignacioDesignedVoiceId", verKey: "ignacioDesignedVoiceVersion" };
+            if (tutorId === "renault") return { idKey: "renaultDesignedVoiceId", verKey: "renaultDesignedVoiceVersion" };
+            return null;
+        }
+
+        function clearStoredDesignedVoice(tutorId) {
+            const keys = getDesignedVoiceStoreKeys(tutorId);
+            if (!keys) return;
+            patchStore(s => {
+                s[keys.idKey] = "";
+                s[keys.verKey] = 0;
+            });
+        }
+
+        function resetDesignedMaleVoices() {
+            ttsAudioCache.clear();
+            designedVoicePromises.clear();
+            designedVoiceFailedUntil.clear();
+            patchStore(s => {
+                s.arthurDesignedVoiceId = "";
+                s.arthurDesignedVoiceVersion = 0;
+                s.ignacioDesignedVoiceId = "";
+                s.ignacioDesignedVoiceVersion = 0;
+                s.renaultDesignedVoiceId = "";
+                s.renaultDesignedVoiceVersion = 0;
+                s.voiceNameArthur = "";
+                s.voiceNameIgnacio = "";
+                s.voiceNameRenault = "";
+            });
+            updateTtsStatusUI("🔄 Voci maschili azzerate: verranno ricreate al prossimo ascolto.", false);
+            showToast("Voci maschili rigenerate: premi Ascolta su Arthur, Ignacio o Renault.", "success");
+        }
+
+        async function ensureDesignedMaleVoice(tutorCfg, apiKey) {
+            if (!tutorCfg || tutorCfg.gender !== "male" || !tutorCfg.voiceDesignPrompt || !apiKey) return "";
+            const keys = getDesignedVoiceStoreKeys(tutorCfg.id);
+            if (!keys) return "";
+
+            const store = loadStore();
+            if (store[keys.verKey] === DESIGNED_VOICE_VERSION && store[keys.idKey]) {
+                return store[keys.idKey];
+            }
+
+            const failUntil = designedVoiceFailedUntil.get(tutorCfg.id) || 0;
+            if (Date.now() < failUntil) return "";
+
+            if (designedVoicePromises.has(tutorCfg.id)) {
+                return designedVoicePromises.get(tutorCfg.id);
+            }
+
+            const task = (async () => {
+                const url = "https://generativelanguage.googleapis.com/v1beta/voices?store=true";
+                const voiceDef = {
+                    model: GEMINI_TTS_PRO_MODEL,
+                    type: "prompted",
+                    display_name: tutorCfg.voiceDesignDisplayName || `WorldTutor ${tutorCfg.name} Male`,
+                    prompt: tutorCfg.voiceDesignPrompt
+                };
+                const payloads = [{ voice: voiceDef }, voiceDef];
+                for (const body of payloads) {
+                    try {
+                        const res = await fetchWithBackoff(url, body, apiKey, 0, 14000);
+                        const rawId = res?.id || res?.voice?.id || res?.name || res?.voice?.name || "";
+                        const cleanId = String(rawId).replace(/^voices\//, "").trim();
+                        if (cleanId) {
+                            patchStore(s => {
+                                s[keys.idKey] = cleanId;
+                                s[keys.verKey] = DESIGNED_VOICE_VERSION;
+                            });
+                            return cleanId;
+                        }
+                    } catch (err) {
+                        if (err && err.status && err.status !== 400) {
+                            break;
+                        }
+                    }
+                }
+                // Evita di bloccare ogni click per 5 minuti se la chiave non supporta Voice Design
+                designedVoiceFailedUntil.set(tutorCfg.id, Date.now() + 5 * 60 * 1000);
+                return "";
+            })().finally(() => {
+                designedVoicePromises.delete(tutorCfg.id);
+            });
+
+            designedVoicePromises.set(tutorCfg.id, task);
+            return task;
+        }
+
         async function speakWithGeminiTts(text, rate, tutorId, apiKey, reqId, overrideVoice = "") {
             const tutorCfg = getTutorCfg(tutorId);
             const cleanText = prepareTextForTts(text);
             if (!cleanText) return;
 
-            // Blocco genere assoluto sulle voci prebuilt garantite Gemini TTS (Charon/Fenrir/Orus maschili, Kore/Aoede/Zephyr femminili)
+            const isMale = tutorCfg.gender === "male";
+            // Blocco genere assoluto sulle voci prebuilt garantite Gemini TTS (Charon/Fenrir/Orus/Puck maschili, Kore/Zephyr femminili)
             const studioPrimary = sanitizeGeminiVoiceForTutor(overrideVoice || tutorCfg.ttsVoice, tutorCfg);
-            const studioFallback = sanitizeGeminiVoiceForTutor(tutorCfg.ttsFallbackVoice || (tutorCfg.gender === "male" ? "Fenrir" : "Kore"), tutorCfg);
-            const cacheKey = `v4|${tutorCfg.id}|${tutorCfg.lang}|${studioPrimary}|${cleanText}`;
+            const studioFallback = sanitizeGeminiVoiceForTutor(tutorCfg.ttsFallbackVoice || (isMale ? "Charon" : "Kore"), tutorCfg);
+
+            let designedVoiceId = "";
+            if (isMale) {
+                if (reqId === ttsRequestId) setAvatarState("preparing");
+                designedVoiceId = await ensureDesignedMaleVoice(tutorCfg, apiKey);
+                if (reqId !== ttsRequestId) return;
+            }
+
+            const voiceCacheTag = designedVoiceId ? `vd5:${designedVoiceId}` : `pb:${studioPrimary}`;
+            const cacheKey = `v7|${tutorCfg.id}|${tutorCfg.gender}|${tutorCfg.lang}|${voiceCacheTag}|${cleanText}`;
             let audioObj = ttsAudioCache.get(cacheKey);
-            let usedModel = audioObj ? (audioObj.model || GEMINI_TTS_MODEL) : GEMINI_TTS_MODEL;
-            let usedVoiceLabel = (audioObj && audioObj.voiceLabel) ? audioObj.voiceLabel : studioPrimary;
+            let usedModel = audioObj ? (audioObj.model || GEMINI_TTS_MODEL) : (isMale ? GEMINI_TTS_PRO_MODEL : GEMINI_TTS_MODEL);
+            let usedVoiceLabel = (audioObj && audioObj.voiceLabel) ? audioObj.voiceLabel : (designedVoiceId ? tutorCfg.ttsVoiceLabel : studioPrimary);
 
             if (!audioObj) {
                 if (reqId === ttsRequestId) setAvatarState("preparing");
 
-                const buildGenerateContentAttempt = (model, voiceName, withStyleMeta) => ({
+                const buildInteractionsAttempt = (model, voiceName, withStyle, includeLanguage = false, labelOverride = "", isDesigned = false) => {
+                    const speechEntry = includeLanguage
+                        ? { language: tutorCfg.lang, voice: voiceName }
+                        : { voice: voiceName };
+                    return {
+                        url: "https://generativelanguage.googleapis.com/v1beta/interactions",
+                        model,
+                        label: labelOverride || voiceName,
+                        isDesigned,
+                        payload: {
+                            model,
+                            input: withStyle
+                                ? [
+                                    {
+                                        type: "text",
+                                        text: cleanText,
+                                        annotations: [
+                                            {
+                                                type: "speech_metadata",
+                                                style: tutorCfg.ttsStyle
+                                            }
+                                        ]
+                                    }
+                                ]
+                                : cleanText,
+                            response_format: { type: "audio" },
+                            generation_config: {
+                                speech_config: [speechEntry]
+                            }
+                        }
+                    };
+                };
+
+                const buildGenerateContentFallback = (model, voiceName, labelOverride = "") => ({
                     url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
                     model,
-                    label: voiceName,
+                    label: labelOverride || voiceName,
+                    isDesigned: false,
                     payload: {
                         contents: [
                             {
                                 role: "user",
-                                parts: [
-                                    withStyleMeta
-                                        ? { text: cleanText, speechMetadata: { style: tutorCfg.ttsStyle } }
-                                        : { text: cleanText }
-                                ]
+                                parts: [{ text: cleanText }]
                             }
                         ],
                         generationConfig: {
                             responseModalities: ["AUDIO"],
                             speechConfig: {
-                                languageCode: tutorCfg.lang,
                                 voiceConfig: {
                                     prebuiltVoiceConfig: {
                                         voiceName
@@ -2968,73 +3142,26 @@
                     }
                 });
 
-                const buildInteractionsSpeakerAttempt = (model, voiceName) => ({
-                    url: "https://generativelanguage.googleapis.com/v1beta/interactions",
-                    model,
-                    label: voiceName,
-                    payload: {
-                        model,
-                        input: [
-                            {
-                                type: "text",
-                                text: cleanText,
-                                annotations: [
-                                    {
-                                        type: "speech_metadata",
-                                        speaker: tutorCfg.name,
-                                        style: tutorCfg.ttsStyle
-                                    }
-                                ]
-                            }
-                        ],
-                        response_format: { type: "audio" },
-                        generation_config: {
-                            speech_config: {
-                                speakers: [
-                                    {
-                                        speaker: tutorCfg.name,
-                                        language: tutorCfg.lang,
-                                        voice: voiceName
-                                    }
-                                ]
-                            }
-                        },
-                        store: false
+                const attempts = [];
+                if (isMale) {
+                    // 1) Voce maschile su misura (Voice Design) su gemini-3.8-flash-tts (senza override language che potrebbe alterare il timbro)
+                    if (designedVoiceId) {
+                        attempts.push(buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, designedVoiceId, true, false, tutorCfg.ttsVoiceLabel, true));
+                        attempts.push(buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, designedVoiceId, false, false, tutorCfg.ttsVoiceLabel, true));
                     }
-                });
-
-                const buildInteractionsSimpleAttempt = (model, voiceName) => ({
-                    url: "https://generativelanguage.googleapis.com/v1beta/interactions",
-                    model,
-                    label: voiceName,
-                    payload: {
-                        model,
-                        input: cleanText,
-                        response_format: { type: "audio" },
-                        generation_config: {
-                            speech_config: [
-                                {
-                                    language: tutorCfg.lang,
-                                    voice: voiceName
-                                }
-                            ]
-                        },
-                        store: false
-                    }
-                });
-
-                // 1) Endpoint protobuf strict generateContent con prebuiltVoiceConfig.voiceName (impossibile che ignori il genere!)
-                // 2) Fallback su flash-tts e voce di backup dello stesso genere
-                // 3) Fallback su /v1beta/interactions con binding esplicito speaker->voice
-                const attempts = [
-                    buildGenerateContentAttempt(GEMINI_TTS_MODEL, studioPrimary, true),
-                    buildGenerateContentAttempt(GEMINI_TTS_MODEL, studioPrimary, false),
-                    buildGenerateContentAttempt(GEMINI_TTS_PRO_MODEL, studioPrimary, false),
-                    buildGenerateContentAttempt(GEMINI_TTS_MODEL, studioFallback, false),
-                    buildInteractionsSpeakerAttempt(GEMINI_TTS_MODEL, studioPrimary),
-                    buildInteractionsSimpleAttempt(GEMINI_TTS_MODEL, studioPrimary),
-                    buildInteractionsSimpleAttempt(GEMINI_TTS_MODEL, studioFallback)
-                ];
+                    // 2) Voce maschile prebuilt garantita su generateContent (100% fedele a Charon/Fenrir/Orus) + Interactions senza override language
+                    attempts.push(buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioPrimary, `${studioPrimary} · Maschile`));
+                    attempts.push(buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioFallback, `${studioFallback} · Maschile`));
+                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioPrimary, true, false, `${studioPrimary} · Maschile`));
+                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, false, false, `${studioPrimary} · Maschile`));
+                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, false, false, `${studioFallback} · Maschile`));
+                } else {
+                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, true, `${studioPrimary} · Femminile`));
+                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioPrimary, true, false, `${studioPrimary} · Femminile`));
+                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, true, false, `${studioFallback} · Femminile`));
+                    attempts.push(buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioPrimary, `${studioPrimary} · Femminile`));
+                    attempts.push(buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioFallback, `${studioFallback} · Femminile`));
+                }
 
                 const dynamicTimeoutPro = Math.min(28000, Math.max(18000, 13000 + cleanText.length * 25));
                 const dynamicTimeoutLite = Math.min(24000, Math.max(16000, 11000 + cleanText.length * 22));
@@ -3042,7 +3169,7 @@
                 let data = null;
                 let lastErr = null;
                 for (const attempt of attempts) {
-                    const { url, model, payload, label } = attempt;
+                    const { url, model, payload, label, isDesigned } = attempt;
                     try {
                         const timeoutMs = model === GEMINI_TTS_PRO_MODEL ? dynamicTimeoutPro : dynamicTimeoutLite;
                         data = await fetchWithBackoff(url, payload, apiKey, 0, timeoutMs);
@@ -3059,6 +3186,9 @@
                         lastErr = new Error(`Risposta audio vuota (${model}).`);
                     } catch (err) {
                         lastErr = err;
+                        if (isDesigned && err && (err.status === 400 || err.status === 404)) {
+                            clearStoredDesignedVoice(tutorCfg.id);
+                        }
                         if (reqId !== ttsRequestId) return;
                     }
                 }
