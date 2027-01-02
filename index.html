@@ -436,7 +436,8 @@
                         </div>
 
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button id="quickAudioBtn" onclick="toggleAutoAudio()" class="w-11 h-11 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center text-sm backdrop-blur-sm transition active:scale-95" title="Audio automatico">🔊</button>
+                            <button id="quickNotifBtn" type="button" onclick="toggleReplyNotifications()" aria-label="Notifiche risposta tutor" class="w-11 h-11 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center text-sm backdrop-blur-sm transition active:scale-95" title="Notifiche quando il tutor risponde">🔕</button>
+                            <button id="quickAudioBtn" type="button" onclick="toggleAutoAudio()" aria-label="Audio automatico" class="w-11 h-11 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center text-sm backdrop-blur-sm transition active:scale-95" title="Audio automatico">🔊</button>
                         </div>
                     </div>
                 </div>
@@ -683,6 +684,25 @@
                     </label>
                 </div>
 
+                <!-- Notifiche risposta tutor -->
+                <div class="pt-2 border-t border-[#ece7e0]">
+                    <div class="p-3 rounded-2xl bg-[#f8f6f2] border border-[#e6e0d7] space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-semibold text-[#181842]">🔔 Notifiche risposta tutor</p>
+                                <p id="notifStatusText" class="text-[11px] text-[#5c6478]">Ricevi una notifica quando il tutor risponde mentre fai altro.</p>
+                            </div>
+                            <button id="notifSettingsToggleBtn" type="button" onclick="toggleReplyNotifications()" class="shrink-0 px-3 py-2 min-h-[38px] rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition">
+                                Attiva
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <p id="notifPermBadge" class="text-[10px] text-[#5c6478]">Stato permessi: in attesa</p>
+                            <button id="notifTestBtn" type="button" onclick="testReplyNotification()" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-[#eff6ff] border border-[#d6e4ff] text-[10px] font-semibold text-[#1d4ed8] transition">Prova notifica</button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Installa come App (PWA Chrome / Safari) -->
                 <div id="pwaInstallSettingsBox" class="pt-2 border-t border-[#ece7e0]">
                     <div class="p-3 rounded-2xl bg-[#f8f6f2] border border-[#e6e0d7] space-y-2">
@@ -864,7 +884,8 @@
 
         const GEMINI_FEMALE_VOICES = new Set(["Kore", "Zephyr"]);
         const GEMINI_MALE_VOICES = new Set(["Charon", "Fenrir", "Orus", "Puck"]);
-        const DESIGNED_VOICE_VERSION = 5;
+        const DESIGNED_VOICE_VERSION = 6;
+        const BASE_DOC_TITLE = "WorldTutor · Tutor di Lingue";
 
         const TUTORS = {
             eloise: {
@@ -1013,6 +1034,8 @@
             micLang: "en-GB",
             micAutoSend: false,
             autoAudio: true,
+            replyNotificationsEnabled: true,
+            unreadChatIds: [],
             audioUnlocked: false,
             isListening: false,
             isTranscribing: false,
@@ -1249,8 +1272,10 @@
                 voicesSanitizedV3: !!src.voicesSanitizedV3,
                 voicesSanitizedV4: !!src.voicesSanitizedV4,
                 voicesSanitizedV5: !!src.voicesSanitizedV5,
+                voicesSanitizedV6: !!src.voicesSanitizedV6,
                 eloiseDesignedVoiceId: "",
                 eloiseDesignedVoiceVersion: 0,
+                designedVoiceKeyHash: typeof src.designedVoiceKeyHash === "string" ? src.designedVoiceKeyHash : "",
                 arthurDesignedVoiceId: (src.arthurDesignedVoiceVersion === DESIGNED_VOICE_VERSION && typeof src.arthurDesignedVoiceId === "string") ? src.arthurDesignedVoiceId : "",
                 arthurDesignedVoiceVersion: src.arthurDesignedVoiceVersion === DESIGNED_VOICE_VERSION ? DESIGNED_VOICE_VERSION : 0,
                 ignacioDesignedVoiceId: (src.ignacioDesignedVoiceVersion === DESIGNED_VOICE_VERSION && typeof src.ignacioDesignedVoiceId === "string") ? src.ignacioDesignedVoiceId : "",
@@ -1264,6 +1289,8 @@
                 micEngine: VALID_MIC_ENGINES.includes(src.micEngine) ? src.micEngine : "ai",
                 micLang: VALID_MIC_LANGS.includes(src.micLang) ? src.micLang : "en-GB",
                 micAutoSend: typeof src.micAutoSend === "boolean" ? src.micAutoSend : false,
+                replyNotificationsEnabled: typeof src.replyNotificationsEnabled === "boolean" ? src.replyNotificationsEnabled : true,
+                unreadChatIds: Array.isArray(src.unreadChatIds) ? src.unreadChatIds.filter(id => typeof id === "string" && id) : [],
                 lessons,
                 phrases,
                 vocab: Array.isArray(src.vocab) ? src.vocab : [],
@@ -1303,7 +1330,7 @@
                     return normalizeStoreData(JSON.parse(raw));
                 }
             } catch (e) {}
-            return normalizeStoreData({ eloiseActressMigrated: true, aiModelMigratedFlashLite: true, voicesSanitizedV2: true, voicesSanitizedV3: true, voicesSanitizedV4: true, voicesSanitizedV5: true });
+            return normalizeStoreData({ eloiseActressMigrated: true, aiModelMigratedFlashLite: true, voicesSanitizedV2: true, voicesSanitizedV3: true, voicesSanitizedV4: true, voicesSanitizedV5: true, voicesSanitizedV6: true });
         }
 
         function saveStore(data) {
@@ -1330,8 +1357,8 @@
                 store.aiModelMigratedFlashLite = true;
                 storeChanged = true;
             }
-            // Pulizia definitiva delle vecchie voci sballate: rigenera voci maschili dedicate (v5) e blocca genere
-            if (!store.voicesSanitizedV2 || !store.voicesSanitizedV3 || !store.voicesSanitizedV4 || !store.voicesSanitizedV5) {
+            // Pulizia definitiva delle vecchie voci sballate: rigenera voci maschili dedicate (v6 con schema description ufficiale) e blocca genere
+            if (!store.voicesSanitizedV2 || !store.voicesSanitizedV3 || !store.voicesSanitizedV4 || !store.voicesSanitizedV5 || !store.voicesSanitizedV6) {
                 store.ukAiVoices = [];
                 store.ukAiVoicesFetched = false;
                 store.arAiVoices = [];
@@ -1353,6 +1380,7 @@
                 store.aiVoiceRenault = TUTORS.renault.ttsVoice;
                 store.eloiseDesignedVoiceId = "";
                 store.eloiseDesignedVoiceVersion = 0;
+                store.designedVoiceKeyHash = "";
                 store.arthurDesignedVoiceId = "";
                 store.arthurDesignedVoiceVersion = 0;
                 store.ignacioDesignedVoiceId = "";
@@ -1364,6 +1392,7 @@
                 store.voicesSanitizedV3 = true;
                 store.voicesSanitizedV4 = true;
                 store.voicesSanitizedV5 = true;
+                store.voicesSanitizedV6 = true;
                 storeChanged = true;
             }
 
@@ -1374,6 +1403,8 @@
             state.micEngine = VALID_MIC_ENGINES.includes(store.micEngine) ? store.micEngine : "ai";
             state.micLang = VALID_MIC_LANGS.includes(store.micLang) ? store.micLang : "en-GB";
             state.micAutoSend = !!store.micAutoSend;
+            state.replyNotificationsEnabled = store.replyNotificationsEnabled !== false;
+            state.unreadChatIds = Array.isArray(store.unreadChatIds) ? [...store.unreadChatIds] : [];
             state.newChatLevel = CEFR_LEVELS.includes(store.level) ? store.level : "B1";
 
             if (store.voiceRate) {
@@ -1392,24 +1423,45 @@
 
             initVoices();
             initSpeechRecognition();
+            updateReplyNotificationUI();
 
-            // Precarica l'ultima chat in memoria ma apri sempre l'Hub Chat come pagina principale
-            if (store.chats.length > 0) {
-                const targetId = store.chats.some(c => c.id === store.activeChatId)
-                    ? store.activeChatId
-                    : [...store.chats].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0].id;
-                loadChatIntoState(targetId, false);
+            // Controlla se l'app è stata aperta da una notifica di risposta (?openChat=...)
+            let deepLinkChatId = "";
+            try {
+                const params = new URLSearchParams(window.location.search || "");
+                deepLinkChatId = (params.get("openChat") || "").trim();
+                if (deepLinkChatId && window.history && typeof window.history.replaceState === "function") {
+                    const cleanUrl = new URL(window.location.href);
+                    cleanUrl.searchParams.delete("openChat");
+                    window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+                }
+            } catch (_) {}
+
+            // Precarica l'ultima chat in memoria ma apri l'Hub Chat (o direttamente la chat della notifica)
+            if (deepLinkChatId && store.chats.some(c => c.id === deepLinkChatId)) {
+                loadChatIntoState(deepLinkChatId, false);
+                renderChatHub();
+                updateXpUI();
+                switchTab("conversation");
             } else {
-                state.tutor = "eloise";
-                state.language = "en-GB";
-                state.level = state.newChatLevel;
-                state.scenario = getDefaultScenarioFor("en-GB", state.level);
-                applyActiveTutorUI();
-            }
+                if (store.chats.length > 0) {
+                    const targetId = store.chats.some(c => c.id === store.activeChatId)
+                        ? store.activeChatId
+                        : [...store.chats].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0].id;
+                    loadChatIntoState(targetId, false);
+                } else {
+                    state.tutor = "eloise";
+                    state.language = "en-GB";
+                    state.level = state.newChatLevel;
+                    state.scenario = getDefaultScenarioFor("en-GB", state.level);
+                    applyActiveTutorUI();
+                }
 
-            renderChatHub();
-            updateXpUI();
-            switchTab("chat");
+                renderChatHub();
+                updateXpUI();
+                switchTab("chat");
+            }
+            syncUnreadIndicators();
         });
 
         window.addEventListener("pagehide", () => {
@@ -1427,6 +1479,13 @@
                 stopTutorSpeech();
                 cancelActiveMicIfAny();
                 saveActiveSession();
+            } else {
+                if (state.activeTab === "conversation" && state.activeChatId) {
+                    clearChatUnread(state.activeChatId);
+                } else {
+                    syncUnreadIndicators();
+                }
+                updateReplyNotificationUI();
             }
         });
 
@@ -1487,6 +1546,7 @@
                 updateXpUI();
                 renderChatHub();
             } else if (target === "conversation") {
+                if (state.activeChatId) clearChatUnread(state.activeChatId);
                 applyActiveTutorUI();
                 updateXpUI();
                 renderChat(true);
@@ -1891,12 +1951,13 @@
                 const userTurns = msgs.filter(m => m.role === "user").length;
                 const preview = lastMsg ? String(lastMsg.text || "").slice(0, 95) : "Pronta per iniziare...";
                 const isCurrent = c.id === state.activeChatId;
+                const isUnread = Array.isArray(state.unreadChatIds) && state.unreadChatIds.includes(c.id);
                 const levelText = c.level === "Kids" ? "🧸 Kids" : (c.level || "B1");
                 const dateStr = formatChatDate(c.updatedAt);
 
                 return `
-                    <div onclick="openChat('${escapeHtml(c.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openChat('${escapeHtml(c.id)}');}" role="button" tabindex="0" class="group cursor-pointer wt-glass-card ${isCurrent ? "!border-[#2563eb] ring-1 ring-[#2563eb]/20" : "hover:border-[#cbd5e1]"} rounded-[22px] p-3.5 transition flex items-center gap-3.5">
-                        <div class="w-14 h-14 rounded-full overflow-hidden bg-gradient-to-b from-[#e8effa] to-[#dfe7f2] ring-2 ring-white shrink-0 shadow-xs">
+                    <div onclick="openChat('${escapeHtml(c.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openChat('${escapeHtml(c.id)}');}" role="button" tabindex="0" class="group cursor-pointer wt-glass-card ${isUnread ? "!border-[#e05647] ring-2 ring-[#e05647]/20" : (isCurrent ? "!border-[#2563eb] ring-1 ring-[#2563eb]/20" : "hover:border-[#cbd5e1]")} rounded-[22px] p-3.5 transition flex items-center gap-3.5">
+                        <div class="relative w-14 h-14 rounded-full overflow-hidden bg-gradient-to-b from-[#e8effa] to-[#dfe7f2] ring-2 ring-white shrink-0 shadow-xs">
                             ${getTutorAvatarHtml(tutor.id, false)}
                         </div>
                         <div class="min-w-0 flex-1">
@@ -1905,6 +1966,7 @@
                                 <span class="text-[#cbd5e1]">·</span>
                                 <span class="text-xs font-medium text-[#5c6478]">${langCfg.flag} ${escapeHtml(langCfg.name)}</span>
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${c.level === "Kids" ? "bg-amber-100 text-amber-800" : "bg-[#ec5a4a]/12 text-[#d84339]"}">${escapeHtml(levelText)}</span>
+                                ${isUnread ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#e05647] text-white shadow-xs">Nuova risposta</span>` : ""}
                             </div>
                             <p class="text-xs text-[#475569] truncate mt-1">${escapeHtml(preview)}</p>
                             <p class="font-mono-code text-[10px] text-[#7b8396] mt-1">${userTurns} ${userTurns === 1 ? "messaggio" : "messaggi"}${dateStr ? ` · ${escapeHtml(dateStr)}` : ""}</p>
@@ -2008,6 +2070,7 @@
         function openChat(chatId) {
             unlockAudioForAndroid();
             if (loadChatIntoState(chatId, true)) {
+                clearChatUnread(chatId);
                 switchTab("conversation");
             }
         }
@@ -2332,10 +2395,16 @@
             return t.ttsVoice;
         }
 
-        function populateAiVoiceOptions(_tutorId, _store) {
+        function populateAiVoiceOptions(_tutorId, storeArg) {
             const summary = document.getElementById("autoVoicePairSummary");
             if (!summary) return;
-            summary.textContent = `🇬🇧 Eloise (${TUTORS.eloise.ttsVoice}) & Arthur (${TUTORS.arthur.ttsVoice}) · 🇦🇷 Carmen (${TUTORS.carmen.ttsVoice}) & Ignacio (${TUTORS.ignacio.ttsVoice}) · 🇫🇷 Sofie (${TUTORS.sofie.ttsVoice}) & Renault (${TUTORS.renault.ttsVoice}).`;
+            const s = storeArg || loadStore();
+            const fmtMale = (id, fallback) => {
+                const keys = getDesignedVoiceStoreKeys(id);
+                const hasCustom = !!(keys && s[keys.verKey] === DESIGNED_VOICE_VERSION && s[keys.idKey]);
+                return hasCustom ? "Voice Design salvata ✓" : `${fallback} maschile`;
+            };
+            summary.textContent = `🇬🇧 Eloise (${TUTORS.eloise.ttsVoice}) & Arthur (${fmtMale("arthur", TUTORS.arthur.ttsVoice)}) · 🇦🇷 Carmen (${TUTORS.carmen.ttsVoice}) & Ignacio (${fmtMale("ignacio", TUTORS.ignacio.ttsVoice)}) · 🇫🇷 Sofie (${TUTORS.sofie.ttsVoice}) & Renault (${fmtMale("renault", TUTORS.renault.ttsVoice)}).`;
         }
 
         function extractAudioFromGenerateContent(data) {
@@ -2747,9 +2816,47 @@
             populateAiVoiceOptions(state.tutor, store);
         }
 
+        function waitForBrowserVoices(timeoutMs = 450) {
+            if (!("speechSynthesis" in window)) return Promise.resolve([]);
+            try {
+                const immediate = window.speechSynthesis.getVoices() || [];
+                if (immediate.length > 0) {
+                    availableVoices = immediate;
+                    return Promise.resolve(immediate);
+                }
+            } catch (_) {}
+            return new Promise(resolve => {
+                let done = false;
+                const finish = () => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    try { availableVoices = window.speechSynthesis.getVoices() || []; } catch (_) {}
+                    resolve(availableVoices);
+                };
+                const timer = setTimeout(finish, timeoutMs);
+                const prevHandler = window.speechSynthesis.onvoiceschanged;
+                window.speechSynthesis.onvoiceschanged = () => {
+                    try { if (typeof prevHandler === "function") prevHandler(); } catch (_) {}
+                    finish();
+                };
+            });
+        }
+
         function speakWithBrowserTts(text, rate, reqId, tutorId = null, resumeMeta = null) {
             if (reqId !== ttsRequestId) return;
             if (!("speechSynthesis" in window) || !text) return;
+
+            if (!availableVoices || availableVoices.length === 0) {
+                try { availableVoices = window.speechSynthesis.getVoices() || []; } catch (_) {}
+            }
+            if ((!availableVoices || availableVoices.length === 0) && (!resumeMeta || !resumeMeta._voicesWaited)) {
+                waitForBrowserVoices(450).then(() => {
+                    if (reqId !== ttsRequestId) return;
+                    speakWithBrowserTts(text, rate, reqId, tutorId, { ...(resumeMeta || {}), _voicesWaited: true });
+                });
+                return;
+            }
 
             const activeTutor = (tutorId && TUTORS[tutorId]) ? tutorId : state.tutor;
             const tutorCfg = getTutorCfg(activeTutor);
@@ -2984,11 +3091,22 @@
             });
         }
 
-        function resetDesignedMaleVoices() {
+        function computeApiKeyFingerprint(apiKey) {
+            const k = String(apiKey || "").trim();
+            if (!k) return "";
+            let hash = 5381;
+            for (let i = 0; i < k.length; i++) {
+                hash = ((hash << 5) + hash + k.charCodeAt(i)) | 0;
+            }
+            return `k_${(hash >>> 0).toString(16)}`;
+        }
+
+        function resetDesignedMaleVoices(silent = false) {
             ttsAudioCache.clear();
             designedVoicePromises.clear();
             designedVoiceFailedUntil.clear();
             patchStore(s => {
+                s.designedVoiceKeyHash = "";
                 s.arthurDesignedVoiceId = "";
                 s.arthurDesignedVoiceVersion = 0;
                 s.ignacioDesignedVoiceId = "";
@@ -2999,36 +3117,92 @@
                 s.voiceNameIgnacio = "";
                 s.voiceNameRenault = "";
             });
-            updateTtsStatusUI("🔄 Voci maschili azzerate: verranno ricreate al prossimo ascolto.", false);
-            showToast("Voci maschili rigenerate: premi Ascolta su Arthur, Ignacio o Renault.", "success");
+            populateVoices();
+            if (!silent) {
+                updateTtsStatusUI("🔄 Voci maschili azzerate: verranno ricreate al prossimo ascolto.", false);
+                showToast("Voci maschili rigenerate: premi Ascolta su Arthur, Ignacio o Renault.", "success");
+            }
         }
 
-        async function ensureDesignedMaleVoice(tutorCfg, apiKey) {
+        async function discoverStoredDesignedVoice(tutorCfg, apiKey) {
+            if (!tutorCfg || !apiKey) return "";
+            try {
+                const res = await fetchWithTimeout("https://generativelanguage.googleapis.com/v1beta/voices?pageSize=50", {
+                    method: "GET",
+                    headers: { "x-goog-api-key": apiKey.trim() }
+                }, 8000);
+                if (!res || !res.ok) return "";
+                const data = await res.json();
+                const list = Array.isArray(data?.voices) ? data.voices : [];
+                const targetName = String(tutorCfg.voiceDesignDisplayName || "").toLowerCase();
+                const shortMatch = `worldtutor ${tutorCfg.name.toLowerCase()}`;
+                const found = list.find(v => {
+                    const dn = String(v?.display_name || v?.displayName || "").toLowerCase();
+                    return dn && (dn === targetName || dn.includes(shortMatch));
+                });
+                if (!found) return "";
+                const rawId = found.id || found.name || "";
+                return String(rawId).replace(/^voices\//, "").trim();
+            } catch (_) {
+                return "";
+            }
+        }
+
+        async function ensureDesignedMaleVoice(tutorCfg, apiKey, forceCreate = false) {
             if (!tutorCfg || tutorCfg.gender !== "male" || !tutorCfg.voiceDesignPrompt || !apiKey) return "";
             const keys = getDesignedVoiceStoreKeys(tutorCfg.id);
             if (!keys) return "";
 
+            const keyFp = computeApiKeyFingerprint(apiKey);
             const store = loadStore();
-            if (store[keys.verKey] === DESIGNED_VOICE_VERSION && store[keys.idKey]) {
-                return store[keys.idKey];
+            if (!forceCreate && store[keys.verKey] === DESIGNED_VOICE_VERSION && store[keys.idKey]) {
+                if (!store.designedVoiceKeyHash || store.designedVoiceKeyHash === keyFp) {
+                    return store[keys.idKey];
+                }
             }
 
             const failUntil = designedVoiceFailedUntil.get(tutorCfg.id) || 0;
-            if (Date.now() < failUntil) return "";
+            if (!forceCreate && Date.now() < failUntil) return "";
 
-            if (designedVoicePromises.has(tutorCfg.id)) {
-                return designedVoicePromises.get(tutorCfg.id);
+            const promiseKey = `${tutorCfg.id}:${forceCreate ? "force" : "std"}`;
+            if (designedVoicePromises.has(promiseKey)) {
+                return designedVoicePromises.get(promiseKey);
             }
 
             const task = (async () => {
+                // 1) Se non è una rigenerazione forzata, prova prima a recuperare la voce già salvata nel progetto Gemini
+                if (!forceCreate) {
+                    const existingId = await discoverStoredDesignedVoice(tutorCfg, apiKey);
+                    if (existingId) {
+                        patchStore(s => {
+                            s[keys.idKey] = existingId;
+                            s[keys.verKey] = DESIGNED_VOICE_VERSION;
+                            s.designedVoiceKeyHash = keyFp;
+                        });
+                        populateVoices();
+                        return existingId;
+                    }
+                }
+
+                // 2) Crea e salva permanentemente la voce maschile con lo schema ufficiale Voice Design ("description")
                 const url = "https://generativelanguage.googleapis.com/v1beta/voices?store=true";
-                const voiceDef = {
+                const voiceDefDesc = {
+                    model: GEMINI_TTS_PRO_MODEL,
+                    type: "prompted",
+                    display_name: tutorCfg.voiceDesignDisplayName || `WorldTutor ${tutorCfg.name} Male`,
+                    description: tutorCfg.voiceDesignPrompt
+                };
+                const voiceDefPrompt = {
                     model: GEMINI_TTS_PRO_MODEL,
                     type: "prompted",
                     display_name: tutorCfg.voiceDesignDisplayName || `WorldTutor ${tutorCfg.name} Male`,
                     prompt: tutorCfg.voiceDesignPrompt
                 };
-                const payloads = [{ voice: voiceDef }, voiceDef];
+                const payloads = [
+                    { voice: voiceDefDesc },
+                    voiceDefDesc,
+                    { voice: voiceDefPrompt }
+                ];
                 for (const body of payloads) {
                     try {
                         const res = await fetchWithBackoff(url, body, apiKey, 0, 14000);
@@ -3038,7 +3212,9 @@
                             patchStore(s => {
                                 s[keys.idKey] = cleanId;
                                 s[keys.verKey] = DESIGNED_VOICE_VERSION;
+                                s.designedVoiceKeyHash = keyFp;
                             });
+                            populateVoices();
                             return cleanId;
                         }
                     } catch (err) {
@@ -3047,14 +3223,14 @@
                         }
                     }
                 }
-                // Evita di bloccare ogni click per 5 minuti se la chiave non supporta Voice Design
-                designedVoiceFailedUntil.set(tutorCfg.id, Date.now() + 5 * 60 * 1000);
+                // Breve pausa di 45s se la chiave non supporta Voice Design, così usa subito le voci maschili prebuilt
+                designedVoiceFailedUntil.set(tutorCfg.id, Date.now() + 45 * 1000);
                 return "";
             })().finally(() => {
-                designedVoicePromises.delete(tutorCfg.id);
+                designedVoicePromises.delete(promiseKey);
             });
 
-            designedVoicePromises.set(tutorCfg.id, task);
+            designedVoicePromises.set(promiseKey, task);
             return task;
         }
 
@@ -3071,12 +3247,12 @@
             let designedVoiceId = "";
             if (isMale) {
                 if (reqId === ttsRequestId) setAvatarState("preparing");
-                designedVoiceId = await ensureDesignedMaleVoice(tutorCfg, apiKey);
+                designedVoiceId = await ensureDesignedMaleVoice(tutorCfg, apiKey, false);
                 if (reqId !== ttsRequestId) return;
             }
 
-            const voiceCacheTag = designedVoiceId ? `vd5:${designedVoiceId}` : `pb:${studioPrimary}`;
-            const cacheKey = `v7|${tutorCfg.id}|${tutorCfg.gender}|${tutorCfg.lang}|${voiceCacheTag}|${cleanText}`;
+            const voiceCacheTag = designedVoiceId ? `vd6:${designedVoiceId}` : `pb:${studioPrimary}`;
+            const cacheKey = `v8|${tutorCfg.id}|${tutorCfg.gender}|${tutorCfg.lang}|${voiceCacheTag}|${cleanText}`;
             let audioObj = ttsAudioCache.get(cacheKey);
             let usedModel = audioObj ? (audioObj.model || GEMINI_TTS_MODEL) : (isMale ? GEMINI_TTS_PRO_MODEL : GEMINI_TTS_MODEL);
             let usedVoiceLabel = (audioObj && audioObj.voiceLabel) ? audioObj.voiceLabel : (designedVoiceId ? tutorCfg.ttsVoiceLabel : studioPrimary);
@@ -3084,10 +3260,27 @@
             if (!audioObj) {
                 if (reqId === ttsRequestId) setAvatarState("preparing");
 
-                const buildInteractionsAttempt = (model, voiceName, withStyle, includeLanguage = false, labelOverride = "", isDesigned = false) => {
+                const buildInteractionsAttempt = (model, voiceName, withStyle, includeLanguage = false, labelOverride = "", isDesigned = false, useUserInputBlock = false) => {
                     const speechEntry = includeLanguage
                         ? { language: tutorCfg.lang, voice: voiceName }
                         : { voice: voiceName };
+                    let inputVal = cleanText;
+                    if (useUserInputBlock) {
+                        inputVal = [{ type: "user_input", content: [{ type: "text", text: cleanText }] }];
+                    } else if (withStyle) {
+                        inputVal = [
+                            {
+                                type: "text",
+                                text: cleanText,
+                                annotations: [
+                                    {
+                                        type: "speech_metadata",
+                                        style: tutorCfg.ttsStyle
+                                    }
+                                ]
+                            }
+                        ];
+                    }
                     return {
                         url: "https://generativelanguage.googleapis.com/v1beta/interactions",
                         model,
@@ -3095,20 +3288,7 @@
                         isDesigned,
                         payload: {
                             model,
-                            input: withStyle
-                                ? [
-                                    {
-                                        type: "text",
-                                        text: cleanText,
-                                        annotations: [
-                                            {
-                                                type: "speech_metadata",
-                                                style: tutorCfg.ttsStyle
-                                            }
-                                        ]
-                                    }
-                                ]
-                                : cleanText,
+                            input: inputVal,
                             response_format: { type: "audio" },
                             generation_config: {
                                 speech_config: [speechEntry]
@@ -3142,64 +3322,130 @@
                     }
                 });
 
-                const attempts = [];
-                if (isMale) {
-                    // 1) Voce maschile su misura (Voice Design) su gemini-3.8-flash-tts (senza override language che potrebbe alterare il timbro)
-                    if (designedVoiceId) {
-                        attempts.push(buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, designedVoiceId, true, false, tutorCfg.ttsVoiceLabel, true));
-                        attempts.push(buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, designedVoiceId, false, false, tutorCfg.ttsVoiceLabel, true));
-                    }
-                    // 2) Voce maschile prebuilt garantita su generateContent (100% fedele a Charon/Fenrir/Orus) + Interactions senza override language
-                    attempts.push(buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioPrimary, `${studioPrimary} · Maschile`));
-                    attempts.push(buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioFallback, `${studioFallback} · Maschile`));
-                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioPrimary, true, false, `${studioPrimary} · Maschile`));
-                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, false, false, `${studioPrimary} · Maschile`));
-                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, false, false, `${studioFallback} · Maschile`));
-                } else {
-                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, true, `${studioPrimary} · Femminile`));
-                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioPrimary, true, false, `${studioPrimary} · Femminile`));
-                    attempts.push(buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, true, false, `${studioFallback} · Femminile`));
-                    attempts.push(buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioPrimary, `${studioPrimary} · Femminile`));
-                    attempts.push(buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioFallback, `${studioFallback} · Femminile`));
-                }
-
                 const dynamicTimeoutPro = Math.min(28000, Math.max(18000, 13000 + cleanText.length * 25));
                 const dynamicTimeoutLite = Math.min(24000, Math.max(16000, 11000 + cleanText.length * 22));
 
-                let data = null;
+                const runAttempts = async (list) => {
+                    let lastErr = null;
+                    let sawNotFoundOrBadReq = false;
+                    for (const attempt of list) {
+                        const { url, model, payload, label } = attempt;
+                        try {
+                            const timeoutMs = model === GEMINI_TTS_PRO_MODEL ? dynamicTimeoutPro : dynamicTimeoutLite;
+                            const data = await fetchWithBackoff(url, payload, apiKey, 0, timeoutMs);
+                            if (reqId !== ttsRequestId) return { aborted: true };
+                            const extracted = extractAudioFromInteraction(data);
+                            if (extracted) {
+                                extracted.model = model;
+                                extracted.voiceLabel = label;
+                                return { audioObj: extracted, model, label, lastErr: null, sawNotFoundOrBadReq };
+                            }
+                            lastErr = new Error(`Risposta audio vuota (${model}).`);
+                        } catch (err) {
+                            lastErr = err;
+                            if (err && (err.status === 400 || err.status === 404)) {
+                                sawNotFoundOrBadReq = true;
+                            }
+                            if (reqId !== ttsRequestId) return { aborted: true };
+                        }
+                    }
+                    return { audioObj: null, model: "", label: "", lastErr, sawNotFoundOrBadReq };
+                };
+
                 let lastErr = null;
-                for (const attempt of attempts) {
-                    const { url, model, payload, label, isDesigned } = attempt;
-                    try {
-                        const timeoutMs = model === GEMINI_TTS_PRO_MODEL ? dynamicTimeoutPro : dynamicTimeoutLite;
-                        data = await fetchWithBackoff(url, payload, apiKey, 0, timeoutMs);
-                        if (reqId !== ttsRequestId) return;
-                        audioObj = extractAudioFromInteraction(data);
-                        if (audioObj) {
-                            usedModel = model;
-                            usedVoiceLabel = label;
-                            audioObj.model = usedModel;
-                            audioObj.voiceLabel = usedVoiceLabel;
-                            lastErr = null;
-                            break;
-                        }
-                        lastErr = new Error(`Risposta audio vuota (${model}).`);
-                    } catch (err) {
-                        lastErr = err;
-                        if (isDesigned && err && (err.status === 400 || err.status === 404)) {
+
+                if (isMale) {
+                    // 1) Prova prima la voce maschile Voice Design salvata (senza cancellarla mai finché tutti i formati non falliscono)
+                    const tryDesignedVoice = async (vId) => {
+                        const designedList = [
+                            buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, vId, false, false, tutorCfg.ttsVoiceLabel, true, false),
+                            buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, vId, false, false, tutorCfg.ttsVoiceLabel, true, true),
+                            buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, vId, true, false, tutorCfg.ttsVoiceLabel, true, false)
+                        ];
+                        return runAttempts(designedList);
+                    };
+
+                    if (designedVoiceId) {
+                        let dRes = await tryDesignedVoice(designedVoiceId);
+                        if (dRes.aborted) return;
+                        if (dRes.audioObj) {
+                            audioObj = dRes.audioObj;
+                            usedModel = dRes.model;
+                            usedVoiceLabel = dRes.label;
+                        } else if (dRes.sawNotFoundOrBadReq) {
+                            // La voce salvata potrebbe essere scaduta sul tier gratuito (>24h) o appartenere a un'altra chiave: rigenerala subito una volta!
                             clearStoredDesignedVoice(tutorCfg.id);
+                            const freshVoiceId = await ensureDesignedMaleVoice(tutorCfg, apiKey, true);
+                            if (reqId !== ttsRequestId) return;
+                            if (freshVoiceId && freshVoiceId !== designedVoiceId) {
+                                designedVoiceId = freshVoiceId;
+                                dRes = await tryDesignedVoice(freshVoiceId);
+                                if (dRes.aborted) return;
+                                if (dRes.audioObj) {
+                                    audioObj = dRes.audioObj;
+                                    usedModel = dRes.model;
+                                    usedVoiceLabel = dRes.label;
+                                } else {
+                                    lastErr = dRes.lastErr;
+                                }
+                            } else {
+                                lastErr = dRes.lastErr;
+                            }
+                        } else {
+                            lastErr = dRes.lastErr;
                         }
-                        if (reqId !== ttsRequestId) return;
+                    }
+
+                    // 2) Fallback garantito 100% MASCHILE: prima gemini-3.8 (quota più alta, nativo WAV) con Charon/Fenrir/Orus, poi gemini-2.5-flash-preview-tts
+                    if (!audioObj) {
+                        const maleFallbacks = [
+                            buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioPrimary, true, false, `${studioPrimary} · Maschile`),
+                            buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, true, `${studioPrimary} · Maschile`),
+                            buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, false, false, `${studioPrimary} · Maschile`),
+                            buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioPrimary, `${studioPrimary} · Maschile`),
+                            buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, true, false, `${studioFallback} · Maschile`),
+                            buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioFallback, `${studioFallback} · Maschile`)
+                        ];
+                        const fbRes = await runAttempts(maleFallbacks);
+                        if (fbRes.aborted) return;
+                        if (fbRes.audioObj) {
+                            audioObj = fbRes.audioObj;
+                            usedModel = fbRes.model;
+                            usedVoiceLabel = fbRes.label;
+                            lastErr = null;
+                        } else if (fbRes.lastErr) {
+                            lastErr = fbRes.lastErr;
+                        }
+                    }
+                } else {
+                    const femaleAttempts = [
+                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioPrimary, true, true, `${studioPrimary} · Femminile`),
+                        buildInteractionsAttempt(GEMINI_TTS_PRO_MODEL, studioPrimary, true, false, `${studioPrimary} · Femminile`),
+                        buildInteractionsAttempt(GEMINI_TTS_MODEL, studioFallback, true, false, `${studioFallback} · Femminile`),
+                        buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioPrimary, `${studioPrimary} · Femminile`),
+                        buildGenerateContentFallback("gemini-2.5-flash-preview-tts", studioFallback, `${studioFallback} · Femminile`)
+                    ];
+                    const fRes = await runAttempts(femaleAttempts);
+                    if (fRes.aborted) return;
+                    if (fRes.audioObj) {
+                        audioObj = fRes.audioObj;
+                        usedModel = fRes.model;
+                        usedVoiceLabel = fRes.label;
+                        lastErr = null;
+                    } else {
+                        lastErr = fRes.lastErr;
                     }
                 }
 
                 if (!audioObj) throw lastErr || new Error("Voce AI non disponibile.");
 
+                const finalCacheTag = designedVoiceId ? `vd6:${designedVoiceId}` : `pb:${studioPrimary}`;
+                const finalCacheKey = `v8|${tutorCfg.id}|${tutorCfg.gender}|${tutorCfg.lang}|${finalCacheTag}|${cleanText}`;
                 if (ttsAudioCache.size >= 40) {
                     const firstKey = ttsAudioCache.keys().next().value;
                     if (firstKey) ttsAudioCache.delete(firstKey);
                 }
-                ttsAudioCache.set(cacheKey, audioObj);
+                ttsAudioCache.set(finalCacheKey, audioObj);
             }
 
             if (reqId !== ttsRequestId) return;
@@ -4506,6 +4752,9 @@ Restituisci SOLO JSON compatto e valido (no markdown):
                         speakText(openerText, null, { tutorId: t.id, lang, msgIdx: state.messages.length - 1 });
                     } else {
                         setAvatarState("idle");
+                        if (document.hidden || state.activeTab !== "conversation") {
+                            notifyTutorReply(t.id, originChatId, openerText);
+                        }
                     }
                 } else {
                     patchStore(s => {
@@ -4516,6 +4765,7 @@ Restituisci SOLO JSON compatto e valido (no markdown):
                         }
                     });
                     setAvatarState("idle");
+                    notifyTutorReply(t.id, originChatId, openerText);
                 }
             } catch (err) {
                 console.error(err);
@@ -4686,6 +4936,9 @@ Restituisci SOLO JSON compatto e valido (no markdown):
                     } else {
                         setAvatarState("idle");
                     }
+                    if (document.hidden || state.activeTab !== "conversation") {
+                        notifyTutorReply(originTutor, originChatId, ai.reply);
+                    }
                 } else {
                     patchStore(s => {
                         const targetChat = (s.chats || []).find(c => c.id === originChatId);
@@ -4700,6 +4953,7 @@ Restituisci SOLO JSON compatto e valido (no markdown):
                         }
                     });
                     setAvatarState("idle");
+                    notifyTutorReply(originTutor, originChatId, ai.reply);
                 }
             } catch (err) {
                 console.error(err);
@@ -6483,6 +6737,7 @@ Frase: "${userText}"`;
                 micAutoCb.checked = !!store.micAutoSend;
             }
             populateVoices();
+            updateReplyNotificationUI();
             const statusEl = document.getElementById("ttsStatusBadge");
             if (statusEl) statusEl.textContent = lastTtsStatus;
             const savedKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
@@ -6498,7 +6753,9 @@ Frase: "${userText}"`;
         }
 
         function saveSettings() {
+            const prevKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
             const key = document.getElementById("apiKeyInput").value.trim();
+            const apiKeyChanged = prevKey !== key;
             localStorage.setItem(API_KEY_STORAGE, key);
             const store = patchStore(s => {
                 s.voiceName = "";
@@ -6508,6 +6765,15 @@ Frase: "${userText}"`;
                 s.voiceNameIgnacio = "";
                 s.voiceNameSofie = "";
                 s.voiceNameRenault = "";
+                if (apiKeyChanged) {
+                    s.designedVoiceKeyHash = "";
+                    s.arthurDesignedVoiceId = "";
+                    s.arthurDesignedVoiceVersion = 0;
+                    s.ignacioDesignedVoiceId = "";
+                    s.ignacioDesignedVoiceVersion = 0;
+                    s.renaultDesignedVoiceId = "";
+                    s.renaultDesignedVoiceVersion = 0;
+                }
                 s.voiceRate = document.getElementById("rateSelect").value || "1.0";
                 const ttsEngSel = document.getElementById("ttsEngineSelect");
                 if (ttsEngSel && VALID_TTS_ENGINES.includes(ttsEngSel.value)) {
@@ -6648,6 +6914,265 @@ Frase: "${userText}"`;
             el.textContent = msg;
             c.appendChild(el);
             setTimeout(() => { el.classList.add("opacity-0"); setTimeout(() => el.remove(), 300); }, 3000);
+        }
+
+        // ============================================================
+        // 10B. NOTIFICHE RISPOSTA TUTOR (PWA + BROWSER + IN-APP)
+        // ============================================================
+        function getNotificationPermissionSafe() {
+            if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
+            try { return Notification.permission || "default"; } catch (_) { return "unsupported"; }
+        }
+
+        function updateReplyNotificationUI() {
+            const perm = getNotificationPermissionSafe();
+            const isActive = perm === "granted" && state.replyNotificationsEnabled;
+
+            const quickBtn = document.getElementById("quickNotifBtn");
+            if (quickBtn) {
+                quickBtn.textContent = isActive ? "🔔" : "🔕";
+                quickBtn.title = isActive
+                    ? "Notifiche risposta attive (tocca per disattivare)"
+                    : (perm === "denied"
+                        ? "Notifiche bloccate nelle impostazioni del browser"
+                        : "Attiva notifiche quando il tutor risponde mentre fai altro");
+                quickBtn.setAttribute("aria-label", quickBtn.title);
+                quickBtn.classList.toggle("bg-white/30", isActive);
+                quickBtn.classList.toggle("bg-white/15", !isActive);
+            }
+
+            const statusText = document.getElementById("notifStatusText");
+            const toggleBtn = document.getElementById("notifSettingsToggleBtn");
+            const permBadge = document.getElementById("notifPermBadge");
+            const testBtn = document.getElementById("notifTestBtn");
+
+            if (perm === "unsupported") {
+                if (statusText) statusText.textContent = isIosBrowser() && !isRunningStandalone()
+                    ? "Su iPhone aggiungi prima WorldTutor alla schermata Home da Safari per attivare le notifiche."
+                    : "Questo browser non supporta le notifiche di sistema (useremo gli avvisi interni).";
+                if (toggleBtn) {
+                    toggleBtn.textContent = "Non disp.";
+                    toggleBtn.disabled = true;
+                    toggleBtn.className = "shrink-0 px-3 py-2 min-h-[38px] rounded-xl bg-slate-200 text-slate-500 text-xs font-semibold cursor-not-allowed";
+                }
+                if (permBadge) permBadge.textContent = "Stato permessi: non supportato";
+                if (testBtn) testBtn.classList.add("hidden");
+                return;
+            }
+
+            if (toggleBtn) toggleBtn.disabled = false;
+
+            if (perm === "denied") {
+                if (statusText) statusText.textContent = "Notifiche bloccate dal browser: sbloccale dalle impostazioni del sito in Chrome/Safari.";
+                if (toggleBtn) {
+                    toggleBtn.textContent = "Bloccate";
+                    toggleBtn.className = "shrink-0 px-3 py-2 min-h-[38px] rounded-xl bg-amber-100 text-amber-800 text-xs font-semibold transition";
+                }
+                if (permBadge) permBadge.textContent = "Stato permessi: ⚠️ bloccato dal browser";
+                if (testBtn) testBtn.classList.add("hidden");
+                return;
+            }
+
+            if (isActive) {
+                if (statusText) statusText.textContent = "✅ Riceverai una notifica quando il tutor risponde mentre sei su un'altra app o schermata.";
+                if (toggleBtn) {
+                    toggleBtn.textContent = "Disattiva";
+                    toggleBtn.className = "shrink-0 px-3 py-2 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition";
+                }
+                if (permBadge) permBadge.textContent = "Stato permessi: ✅ consentito e attivo";
+                if (testBtn) testBtn.classList.remove("hidden");
+            } else {
+                if (statusText) statusText.textContent = "Attiva le notifiche per sapere subito quando il tutor ti risponde mentre fai altro.";
+                if (toggleBtn) {
+                    toggleBtn.textContent = "Attiva";
+                    toggleBtn.className = "shrink-0 px-3 py-2 min-h-[38px] rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition";
+                }
+                if (permBadge) permBadge.textContent = perm === "granted"
+                    ? "Stato permessi: consentito (in pausa)"
+                    : "Stato permessi: da attivare";
+                if (testBtn) testBtn.classList.add("hidden");
+            }
+        }
+
+        async function toggleReplyNotifications() {
+            const perm = getNotificationPermissionSafe();
+            if (perm === "unsupported") {
+                showToast(isIosBrowser() && !isRunningStandalone()
+                    ? "Su iPhone aggiungi prima l'app alla Home da Safari per attivare le notifiche."
+                    : "Notifiche di sistema non supportate su questo browser.", "info");
+                updateReplyNotificationUI();
+                return;
+            }
+            if (perm === "denied") {
+                showToast("Notifiche bloccate: abilitale dalle impostazioni del browser per questo sito.", "error");
+                updateReplyNotificationUI();
+                return;
+            }
+            if (perm === "granted") {
+                state.replyNotificationsEnabled = !state.replyNotificationsEnabled;
+                patchStore(s => { s.replyNotificationsEnabled = state.replyNotificationsEnabled; });
+                updateReplyNotificationUI();
+                showToast(state.replyNotificationsEnabled
+                    ? "🔔 Notifiche risposta attivate!"
+                    : "🔕 Notifiche risposta disattivate.", state.replyNotificationsEnabled ? "success" : "info");
+                return;
+            }
+
+            try {
+                const res = await Notification.requestPermission();
+                if (res === "granted") {
+                    state.replyNotificationsEnabled = true;
+                    patchStore(s => { s.replyNotificationsEnabled = true; });
+                    updateReplyNotificationUI();
+                    showToast("🔔 Notifiche attivate! Ti avviserò quando il tutor risponde.", "success");
+                } else if (res === "denied") {
+                    state.replyNotificationsEnabled = false;
+                    patchStore(s => { s.replyNotificationsEnabled = false; });
+                    updateReplyNotificationUI();
+                    showToast("Permesso notifiche negato.", "info");
+                } else {
+                    updateReplyNotificationUI();
+                }
+            } catch (err) {
+                console.warn("Errore richiesta permesso notifiche:", err);
+                showToast("Impossibile attivare le notifiche in questo contesto.", "error");
+            }
+        }
+
+        async function dispatchSystemNotification(title, body, chatId = "", tutorId = "") {
+            const perm = getNotificationPermissionSafe();
+            if (perm !== "granted" || !state.replyNotificationsEnabled) return false;
+
+            const safeBody = String(body || "").replace(/\s+/g, " ").trim().slice(0, 140) || "Hai una nuova risposta dal tuo tutor.";
+            const opts = {
+                body: safeBody,
+                icon: "./wt-icon-192-v2.png",
+                badge: "./wt-icon-192-v2.png",
+                tag: chatId ? `worldtutor-reply-${chatId}` : "worldtutor-reply",
+                renotify: true,
+                vibrate: [140, 60, 140],
+                data: { chatId: chatId || "", tutorId: tutorId || "" }
+            };
+
+            // 1) Su Android Chrome PWA è obbligatorio usare ServiceWorkerRegistration.showNotification
+            if ("serviceWorker" in navigator) {
+                try {
+                    const reg = await Promise.race([
+                        navigator.serviceWorker.ready,
+                        new Promise((_, rej) => setTimeout(() => rej(new Error("sw_timeout")), 1500))
+                    ]);
+                    if (reg && typeof reg.showNotification === "function") {
+                        await reg.showNotification(title, opts);
+                        return true;
+                    }
+                } catch (_) {}
+            }
+
+            // 2) Fallback Desktop via costruttore Notification
+            try {
+                const n = new Notification(title, opts);
+                n.onclick = () => {
+                    try { window.focus(); } catch (_) {}
+                    if (chatId) openChat(chatId);
+                    try { n.close(); } catch (_) {}
+                };
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        async function testReplyNotification() {
+            const tutor = getTutorCfg(state.tutor);
+            const ok = await dispatchSystemNotification(
+                `${tutor.name} ha risposto ${tutor.flag}`,
+                "Perfetto! Le notifiche funzionano: ti avviserò qui quando rispondo mentre fai altro.",
+                state.activeChatId || "",
+                tutor.id
+            );
+            if (ok) {
+                showToast("🔔 Notifica di prova inviata!", "success");
+            } else {
+                showToast("Attiva prima il permesso notifiche.", "info");
+            }
+        }
+
+        function syncUnreadIndicators(latestTutorName = "") {
+            const count = Array.isArray(state.unreadChatIds) ? state.unreadChatIds.length : 0;
+            if (count > 0) {
+                document.title = latestTutorName
+                    ? `(${count}) ${latestTutorName} ha risposto · WorldTutor`
+                    : `(${count}) Nuova risposta · WorldTutor`;
+                try { if (typeof navigator.setAppBadge === "function") navigator.setAppBadge(count); } catch (_) {}
+            } else {
+                document.title = BASE_DOC_TITLE;
+                try { if (typeof navigator.clearAppBadge === "function") navigator.clearAppBadge(); } catch (_) {}
+            }
+        }
+
+        function markChatUnread(chatId, tutorName = "") {
+            if (!chatId) return;
+            if (!Array.isArray(state.unreadChatIds)) state.unreadChatIds = [];
+            if (!state.unreadChatIds.includes(chatId)) {
+                state.unreadChatIds.push(chatId);
+                patchStore(s => {
+                    const list = Array.isArray(s.unreadChatIds) ? s.unreadChatIds : [];
+                    if (!list.includes(chatId)) list.push(chatId);
+                    s.unreadChatIds = list.slice(-20);
+                });
+            }
+            syncUnreadIndicators(tutorName);
+            if (state.activeTab === "chat") renderSavedChatsList();
+        }
+
+        function clearChatUnread(chatId) {
+            if (!chatId || !Array.isArray(state.unreadChatIds)) return;
+            const before = state.unreadChatIds.length;
+            state.unreadChatIds = state.unreadChatIds.filter(id => id !== chatId);
+            if (state.unreadChatIds.length !== before) {
+                patchStore(s => {
+                    s.unreadChatIds = (s.unreadChatIds || []).filter(id => id !== chatId);
+                });
+            }
+            syncUnreadIndicators();
+        }
+
+        function showInAppReplyToast(tutorCfg, chatId, replyText) {
+            const c = document.getElementById("toastContainer");
+            if (!c) return;
+            const snippet = String(replyText || "").replace(/\s+/g, " ").trim().slice(0, 72);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "pointer-events-auto w-full text-left bg-[#181842] hover:bg-[#23235c] border border-white/15 text-white px-4 py-3 rounded-2xl shadow-2xl transition-opacity duration-300 flex items-center justify-between gap-2.5";
+            btn.innerHTML = `
+                <span class="min-w-0">
+                    <span class="block text-xs font-bold">${escapeHtml(tutorCfg.flag)} ${escapeHtml(tutorCfg.name)} ti ha risposto</span>
+                    <span class="block text-[11px] text-white/80 truncate mt-0.5">${escapeHtml(snippet)}</span>
+                </span>
+                <span class="shrink-0 px-2.5 py-1 rounded-full bg-[#e05647] text-[10px] font-bold">Apri</span>
+            `;
+            btn.addEventListener("click", () => {
+                btn.remove();
+                if (chatId) openChat(chatId);
+            });
+            c.appendChild(btn);
+            setTimeout(() => { btn.classList.add("opacity-0"); setTimeout(() => btn.remove(), 300); }, 6500);
+        }
+
+        function notifyTutorReply(tutorId, chatId, replyText) {
+            const tutorCfg = getTutorCfg(tutorId);
+            const isViewingThisChat = !document.hidden && state.activeTab === "conversation" && state.activeChatId === chatId;
+            if (isViewingThisChat) return;
+
+            markChatUnread(chatId, tutorCfg.name);
+
+            const title = `${tutorCfg.name} ha risposto ${tutorCfg.flag}`;
+            const snippet = String(replyText || "").replace(/\s+/g, " ").trim().slice(0, 140);
+
+            if (!document.hidden) {
+                showInAppReplyToast(tutorCfg, chatId, snippet);
+            }
+            dispatchSystemNotification(title, snippet, chatId, tutorCfg.id);
         }
 
         function escapeHtml(str) {
@@ -6809,9 +7334,16 @@ Frase: "${userText}"`;
         window.addEventListener("load", () => {
             updatePwaInstallUI();
             updateOfflineIndicator();
+            updateReplyNotificationUI();
             if ("serviceWorker" in navigator) {
                 const hadController = !!navigator.serviceWorker.controller;
                 let swReloaded = false;
+                navigator.serviceWorker.addEventListener("message", (event) => {
+                    const msg = event && event.data;
+                    if (msg && msg.type === "OPEN_CHAT" && msg.chatId) {
+                        openChat(msg.chatId);
+                    }
+                });
                 navigator.serviceWorker.addEventListener("controllerchange", () => {
                     pwaSwState = "attivo";
                     updatePwaInstallUI();

@@ -1,4 +1,4 @@
-const CACHE_NAME = "brittutor-pwa-v19";
+const CACHE_NAME = "brittutor-pwa-v20";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -86,4 +86,32 @@ self.addEventListener("fetch", (event) => {
       })
     );
   }
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const data = event.notification && event.notification.data ? event.notification.data : {};
+  const chatId = typeof data.chatId === "string" ? data.chatId : "";
+  const targetUrl = chatId
+    ? new URL(`./?openChat=${encodeURIComponent(chatId)}`, self.registration.scope).href
+    : new URL("./", self.registration.scope).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client) {
+          return client.focus().then((focused) => {
+            try {
+              (focused || client).postMessage({ type: "OPEN_CHAT", chatId });
+            } catch (_) {}
+            return focused || client;
+          });
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return null;
+    })
+  );
 });
